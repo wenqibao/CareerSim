@@ -23,7 +23,7 @@ export async function mountPortal(portal) {
           path: page.path === '/' ? '' : page.path.slice(1),
           component: page.component ?? PendingView,
           props: page.component ? false : { summary: page.summary },
-          meta: { title: page.title },
+          meta: { title: page.title, summary: page.summary },
         })),
       },
       { path: '/:pathMatch(.*)*', redirect: '/' },

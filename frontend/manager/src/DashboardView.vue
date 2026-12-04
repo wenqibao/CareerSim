@@ -1,50 +1,73 @@
 <script setup>
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { usePortal } from '../../shared/portal.js'
 import { useRequest } from '../../shared/useRequest.js'
 import { dateLabel, stateLabel } from '../../shared/businessLabels.js'
 import LoadFeedback from '../../shared/LoadFeedback.vue'
+import WorkspaceIcon from '../../shared/WorkspaceIcon.vue'
 
 const { auth } = usePortal()
 const { data, error, loading, load } = useRequest(() => auth.api('GET', '/manager/dashboard'))
-const views = [
-  { to: '/students', title: '学员与进度', text: '按学员查看授权会话、训练进度与实训证据。' },
-  { to: '/tickets', title: '工单调度', text: '查看工单优先级、返工与人工干预记录。' },
-  { to: '/agents', title: 'Agent 运行监管', text: '追踪同一会话的事件、工具调用和异常。' },
-  { to: '/quality', title: '质量验收', text: '对照提交版本查看测试与回归结果。' },
-]
 const metrics = [
-  ['students', '学员'], ['sessions_running', '进行中会话'], ['sessions_completed', '已结束会话'],
-  ['tickets_total', '工单总数'], ['tickets_rework', '待返工'], ['test_pass_rate', '测试通过率'],
+  { key: 'students', title: '在册学员', icon: 'users', to: '/students' },
+  { key: 'sessions_running', title: '进行中会话', icon: 'layers', to: '/projects' },
+  { key: 'tickets_rework', title: '待返工工单', icon: 'ticket', to: '/tickets' },
+  { key: 'test_pass_rate', title: '测试通过率', icon: 'check', to: '/quality', percent: true },
+]
+const activity = [
+  ['sessions_completed', '已结束会话'], ['tickets_total', '工单总数'], ['test_runs_total', '测试运行'],
   ['agent_runs_total', 'Agent 运行'], ['agent_runs_failed', 'Agent 失败'], ['pending_events', '待处理事件'],
 ]
+const closeRate = computed(() => {
+  const current = data.value?.metrics
+  return current?.tickets_total ? Math.round(100 * current.tickets_done / current.tickets_total) : null
+})
 onMounted(load)
 </script>
 
 <template>
-  <p class="workspace-summary">按会话查看训练、工单和质量证据。</p>
+  <section class="hero-card" aria-labelledby="manager-overview">
+    <h2 id="manager-overview">实训运营概览</h2>
+    <p>统一查看学员进度、返工风险和最新运行事件。</p>
+    <RouterLink to="/projects" class="action-link">分配实训项目 <WorkspaceIcon name="arrow" /></RouterLink>
+  </section>
+
   <LoadFeedback :loading="loading" :error="error" @retry="load" />
-  <dl v-if="data" class="dashboard-grid metrics">
-    <div v-for="[key, label] in metrics" :key="key" class="work-panel">
-      <dt>{{ label }}</dt>
-      <dd>{{ data.metrics[key] == null ? '暂无数据' : data.metrics[key] + (key === 'test_pass_rate' ? '%' : '') }}</dd>
+  <template v-if="data">
+    <dl class="dashboard-grid metrics" aria-label="关键指标">
+      <div v-for="item in metrics" :key="item.key" class="work-panel">
+        <span class="icon-tile metric-icon"><WorkspaceIcon :name="item.icon" /></span>
+        <dt>{{ item.title }}</dt>
+        <dd :class="{ small: data.metrics[item.key] == null }">{{ data.metrics[item.key] == null ? '暂无数据' : data.metrics[item.key] + (item.percent ? '%' : '') }}</dd>
+        <RouterLink :to="item.to" class="metric-note">查看详情</RouterLink>
+      </div>
+    </dl>
+
+    <div class="home-grid">
+      <section class="work-panel" aria-labelledby="recent-events-title">
+        <div class="panel-heading"><h2 id="recent-events-title">最近事件</h2><button type="button" class="secondary" :disabled="loading" @click="load">刷新</button></div>
+        <p v-if="!data.recent_events.length" class="empty-note">暂无事件。</p>
+        <ol v-else class="business-list event-list">
+          <li v-for="event in data.recent_events.slice(0, 6)" :key="event.id">
+            <RouterLink :to="{ path: '/agents', query: { session: event.session_id, event: event.id } }">{{ event.type }}</RouterLink>
+            <p>{{ dateLabel(event.created_at) }} · {{ stateLabel(event.status) }}</p>
+          </li>
+        </ol>
+        <RouterLink to="/agents">查看 Agent 运行监管</RouterLink>
+      </section>
+      <section class="work-panel" aria-labelledby="manager-activity">
+        <div class="panel-heading"><h2 id="manager-activity">工作概览</h2><WorkspaceIcon name="chart" /></div>
+        <template v-if="closeRate != null">
+          <p class="metric-value">{{ closeRate }}%</p>
+          <div class="progress-track" role="progressbar" aria-label="工单完成率" :aria-valuenow="closeRate"><span :style="{ width: closeRate + '%' }"></span></div>
+          <p>工单完成 {{ data.metrics.tickets_done }} / {{ data.metrics.tickets_total }}</p>
+        </template>
+        <p v-else class="empty-note">创建训练并派单后可查看工单完成率。</p>
+        <dl class="stat-pairs">
+          <div v-for="[key, label] in activity" :key="key"><dt>{{ label }}</dt><dd>{{ data.metrics[key] ?? '—' }}</dd></div>
+        </dl>
+      </section>
     </div>
-  </dl>
-  <div v-if="data" class="work-panel">
-    <div class="panel-heading"><h2>最近事件</h2><button type="button" class="secondary" :disabled="loading" @click="load">刷新</button></div>
-    <p v-if="data.recent_events.length === 0">暂无事件。</p>
-    <ul v-else class="business-list">
-      <li v-for="event in data.recent_events" :key="event.id">
-        <RouterLink :to="{ path: '/agents', query: { session: event.session_id } }">{{ event.type }}</RouterLink>
-        <p>{{ stateLabel(event.status) }} · {{ dateLabel(event.created_at) }}</p>
-      </li>
-    </ul>
-  </div>
-  <ul class="dashboard-grid" aria-label="监管入口">
-    <li v-for="view in views" :key="view.to" class="work-panel">
-      <h2><RouterLink :to="view.to">{{ view.title }}</RouterLink></h2>
-      <p>{{ view.text }}</p>
-    </li>
-  </ul>
+  </template>
 </template>

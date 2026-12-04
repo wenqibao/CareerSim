@@ -6,6 +6,7 @@ import { useRequest } from './useRequest.js'
 import { dateLabel } from './businessLabels.js'
 import LoadFeedback from './LoadFeedback.vue'
 import SessionPicker from './SessionPicker.vue'
+import EvaluationRadar from './EvaluationRadar.vue'
 
 const { auth, portal } = usePortal()
 const { sessionId, sessionPath } = useTrainingSession()
@@ -31,6 +32,8 @@ const dimensions = computed(() => {
     .filter(([key, entry]) => key !== 'total_score' && entry && typeof entry === 'object')
     .map(([key, entry]) => ({ key, name: live.find(item => item.key === key)?.name ?? key, ...entry }))
 })
+const showRadar = computed(() => dimensions.value.length >= 3
+  && dimensions.value.every(dimension => dimension.evaluated && Number.isFinite(dimension.score)))
 
 watch(sessionId, id => { reset(); recommendations.reset(); if (id) load() }, { immediate: true })
 watch(() => report.value?.id, id => { recommendations.reset(); if (id) recommendations.load() })
@@ -47,16 +50,27 @@ watch(() => report.value?.id, id => { recommendations.reset(); if (id) recommend
     <template v-if="evaluation">
       <p v-if="!report" class="notice" role="status">正式报告待生成。以下为当前证据覆盖。</p>
       <p v-else>报告版本 {{ report.rules_version }} · {{ dateLabel(report.created_at) }}</p>
-      <p>综合得分 {{ report ? (report.scores?.total_score ?? '未评估') : '待评价' }}</p>
-      <p v-if="coverage">已评估 {{ coverage.evaluated }} / {{ coverage.total }} 个维度</p>
-      <ul class="business-list">
-        <li v-for="dimension in dimensions" :key="dimension.key">
-          <strong>{{ dimension.name }}</strong>
-          <p v-if="dimension.evaluated && dimension.score != null">{{ dimension.score }} 分</p>
-          <p v-else>未评估</p>
-          <p v-if="dimension.evidence?.length">证据 {{ dimension.evidence.join('、') }}</p>
-        </li>
-      </ul>
+      <div class="report-overview">
+        <div><span class="metric-label">综合得分</span><p class="metric-value">{{ report ? (report.scores?.total_score ?? '未评估') : '待评价' }}</p></div>
+        <p v-if="coverage">已评估 {{ coverage.evaluated }} / {{ coverage.total }} 个维度</p>
+      </div>
+      <div class="evidence-grid">
+        <EvaluationRadar v-if="showRadar" :dimensions="dimensions" />
+        <p v-else class="empty-note">维度全部有数据后显示雷达图。</p>
+        <ul class="business-list">
+          <li v-for="dimension in dimensions" :key="dimension.key">
+            <div class="row-heading">
+              <strong>{{ dimension.name }}</strong>
+              <p v-if="dimension.evaluated && dimension.score != null">{{ dimension.score }} 分</p>
+              <p v-else>未评估</p>
+            </div>
+            <div v-if="dimension.evaluated && Number.isFinite(dimension.score)" class="progress-track" role="progressbar" :aria-label="dimension.name" :aria-valuenow="dimension.score">
+              <span :style="{ width: Math.min(100, Math.max(0, dimension.score)) + '%' }"></span>
+            </div>
+            <p v-if="dimension.evidence?.length">证据 {{ dimension.evidence.join('、') }}</p>
+          </li>
+        </ul>
+      </div>
       <div v-if="metrics" class="ticket-detail">
         <h3>评价依据</h3>
         <dl class="dashboard-grid metrics">

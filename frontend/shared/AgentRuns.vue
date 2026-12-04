@@ -7,10 +7,10 @@ import { stateLabel, dateLabel } from './businessLabels.js'
 import LoadFeedback from './LoadFeedback.vue'
 
 const props = defineProps({ sessionId: { type: String, required: true } })
-const { auth } = usePortal()
-const { data, loading, error, load } = useRequest(() => auth.api('GET', '/manager/agent-runs', {
-  params: { session_id: props.sessionId },
-}))
+const { auth, portal } = usePortal()
+const { data, loading, error, load } = useRequest(() => portal.role === 'manager'
+  ? auth.api('GET', '/manager/agent-runs', { params: { session_id: props.sessionId } })
+  : auth.api('GET', '/sessions/' + encodeURIComponent(props.sessionId) + '/agent-runs'))
 const detail = useRequest(id => auth.api('GET', '/agent-runs/' + encodeURIComponent(id)))
 const selected = ref('')
 const runDetail = computed(() => detail.data.value?.run)

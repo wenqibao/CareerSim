@@ -25,8 +25,11 @@ const { data, error, loading, load, reset } = useRequest(async () => {
 const eventId = computed(() => typeof route.query.event === 'string' ? route.query.event : '')
 const activeEvent = computed(() => data.value?.events.find(event => event.id === eventId.value))
 const eventPanel = ref(null)
+const eventFilter = ref('')
+const eventTypes = computed(() => [...new Set((data.value?.events ?? []).map(event => event.type))])
+const visibleEvents = computed(() => (data.value?.events ?? []).filter(event => !eventFilter.value || event.type === eventFilter.value))
 
-watch(sessionId, id => { reset(); if (id) load() }, { immediate: true })
+watch(sessionId, id => { reset(); eventFilter.value = ''; if (id) load() }, { immediate: true })
 watch([eventPanel, eventId], ([panel, id]) => { if (id && panel) panel.focus() }, { flush: 'post' })
 </script>
 
@@ -40,6 +43,7 @@ watch([eventPanel, eventId], ([panel, id]) => { if (id && panel) panel.focus() }
     <LoadFeedback :loading="loading" :error="error" @retry="load" />
     <template v-if="data">
       <p v-if="data.mode === 'rule'" class="notice">规则模式 · 当前运行未使用大模型。</p>
+      <p v-else-if="data.mode === 'model'" class="notice">模型模式 · 展示当前会话实际运行记录。</p>
       <section v-if="eventId && !loading && !error" ref="eventPanel" tabindex="-1" class="notice" aria-labelledby="selected-event-title">
         <h3 id="selected-event-title">来源事件</h3>
         <template v-if="activeEvent">
@@ -51,11 +55,18 @@ watch([eventPanel, eventId], ([panel, id]) => { if (id && panel) panel.focus() }
         <RouterLink :to="{ path: '/agents', query: { session: sessionId } }">清除定位</RouterLink>
       </section>
       <ul class="agent-list" aria-label="Agent 当前状态">
-        <li v-for="agent in data.agents" :key="agent.key">{{ agent.name }} · {{ stateLabel(agent.status) }}</li>
+        <li v-for="agent in data.agents" :key="agent.key"><strong>{{ agent.name }}</strong><p>{{ stateLabel(agent.status) }}</p></li>
       </ul>
       <p v-if="data.events.length === 0">此会话暂无事件。</p>
-      <ol v-else class="business-list">
-        <li v-for="event in data.events" :key="event.id">
+      <div v-else class="inline-fields event-toolbar">
+        <label for="event-type">事件类型</label>
+        <select id="event-type" v-model="eventFilter">
+          <option value="">全部事件</option>
+          <option v-for="type in eventTypes" :key="type" :value="type">{{ type }}</option>
+        </select>
+      </div>
+      <ol v-if="visibleEvents.length" class="business-list event-list">
+        <li v-for="event in visibleEvents" :key="event.id">
           <strong>{{ event.type }}</strong>
           <p>{{ stateLabel(event.status) }} · {{ dateLabel(event.created_at) }} · 尝试 {{ event.attempts }} 次</p>
           <p v-if="event.status === 'failed' && event.error" class="notice error">{{ event.error }}</p>
@@ -63,6 +74,6 @@ watch([eventPanel, eventId], ([panel, id]) => { if (id && panel) panel.focus() }
       </ol>
     </template>
   </section>
-  <AgentRuns v-if="sessionId && portal.role === 'manager'" :key="sessionId" :session-id="sessionId" />
-  <MentorPanel v-else-if="sessionId" :key="sessionId" :session-id="sessionId" @answered="load" />
+  <MentorPanel v-if="sessionId && portal.role === 'student'" :key="'mentor-' + sessionId" :session-id="sessionId" @answered="load" />
+  <AgentRuns v-if="sessionId" :key="'runs-' + sessionId" :session-id="sessionId" />
 </template>

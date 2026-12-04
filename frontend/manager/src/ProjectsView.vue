@@ -1,5 +1,6 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { usePortal } from '../../shared/portal.js'
 import { useRequest } from '../../shared/useRequest.js'
 import LoadFeedback from '../../shared/LoadFeedback.vue'
@@ -17,6 +18,12 @@ const mode = ref('training')
 const assigning = ref(false)
 const errorMessage = ref('')
 const created = ref('')
+const template = useRequest(id => auth.api('GET', '/projects/' + encodeURIComponent(id)))
+
+watch(projectId, id => {
+  template.reset()
+  if (id) template.load(id)
+})
 async function assign() {
   if (assigning.value || !projectId.value || !studentId.value) return
   assigning.value = true
@@ -33,12 +40,16 @@ async function assign() {
     assigning.value = false
   }
 }
-onMounted(load)
+onMounted(async () => {
+  await load()
+  if (data.value?.projects.length === 1) projectId.value = data.value.projects[0].id
+})
 </script>
 
 <template>
   <LoadFeedback :loading="loading" :error="error" @retry="load" />
-  <form v-if="data" class="work-panel assignment-form" @submit.prevent="assign">
+  <div v-if="data" class="home-grid">
+  <form class="work-panel assignment-form project-assignment" @submit.prevent="assign">
     <h2>分配实训项目</h2>
     <p v-if="data.projects.length === 0 || data.students.length === 0">没有可分配的项目或学员。</p>
     <label for="assign-project">项目</label>
@@ -53,8 +64,30 @@ onMounted(load)
     </select>
     <label for="assign-mode">模式</label>
     <select id="assign-mode" v-model="mode"><option value="training">训练</option><option value="assessment">考核</option></select>
-    <button class="secondary" :disabled="assigning || !projectId || !studentId">{{ assigning ? '正在分配…' : '分配项目' }}</button>
+    <button class="primary" :disabled="assigning || !projectId || !studentId">{{ assigning ? '正在分配…' : '分配项目' }}</button>
     <p v-if="errorMessage" class="notice error" role="alert">{{ errorMessage }}</p>
-    <p v-else-if="created" class="notice" role="status">已创建实训会话 {{ created }}</p>
+    <div v-else-if="created" class="notice" role="status">
+      已创建实训会话 {{ created }}
+      <RouterLink :to="{ path: '/tickets', query: { session: created } }">查看会话工单</RouterLink>
+    </div>
   </form>
+  <section class="work-panel" aria-labelledby="project-template-title">
+    <div class="panel-heading"><h2 id="project-template-title">任务模板与验收条件</h2></div>
+    <p v-if="!projectId" class="empty-note">先选择项目，再查看相应模板。</p>
+    <LoadFeedback :loading="template.loading.value" :error="template.error.value" @retry="template.load(projectId)" />
+    <template v-if="template.data.value">
+      <p>{{ template.data.value.project.description }}</p>
+      <p v-if="!template.data.value.templates.length" class="empty-note">暂无任务模板。</p>
+      <ul v-else class="business-list">
+        <li v-for="task in template.data.value.templates" :key="task.id">
+          <details>
+            <summary><strong>{{ task.code }} · {{ task.title }}</strong></summary>
+            <p>{{ task.description }}</p>
+            <ul><li v-for="criterion in task.acceptance_criteria" :key="criterion">{{ criterion }}</li></ul>
+          </details>
+        </li>
+      </ul>
+    </template>
+  </section>
+  </div>
 </template>

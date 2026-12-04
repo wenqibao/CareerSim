@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { usePortal } from './portal.js'
 import { useRequest } from './useRequest.js'
@@ -21,6 +21,19 @@ const detailId = ref('')
 const updating = ref('')
 const actionError = ref('')
 const message = ref('')
+const category = ref('all')
+const groups = [
+  { key: 'all', label: '全部', states: [] },
+  { key: 'active', label: '待处理', states: ['pending', 'in_progress'] },
+  { key: 'review', label: '验收中', states: ['in_review', 'accepting'] },
+  { key: 'rework', label: '返工', states: ['rework'] },
+  { key: 'done', label: '已完成', states: ['done', 'archived'] },
+]
+const columns = computed(() => groups.map(group => ({
+  ...group,
+  tickets: (data.value?.tickets ?? []).filter(ticket => !group.states.length || group.states.includes(ticket.status)),
+})))
+const visibleTickets = computed(() => columns.value.find(group => group.key === category.value)?.tickets ?? [])
 
 watch(sessionId, id => {
   reset()
@@ -28,6 +41,7 @@ watch(sessionId, id => {
   detailId.value = ''
   actionError.value = ''
   message.value = ''
+  category.value = 'all'
   if (id) load()
 }, { immediate: true })
 
@@ -73,9 +87,15 @@ async function claim(ticket) {
     <LoadFeedback :loading="loading" :error="error" @retry="load" />
     <p v-if="actionError" class="notice error" role="alert">{{ actionError }}</p>
     <p v-else-if="message" class="notice" role="status">{{ message }}</p>
-    <p v-if="data?.tickets.length === 0">暂无工单。实训启动后可刷新查看派单结果。</p>
+    <div v-if="data?.tickets.length" class="filter-strip" role="group" aria-label="按工单状态筛选">
+      <button v-for="group in columns" :key="group.key" type="button" class="filter-button" :aria-pressed="category === group.key" @click="category = group.key">
+        {{ group.label }} <span>{{ group.tickets.length }}</span>
+      </button>
+    </div>
+    <p v-if="data?.tickets.length === 0" class="empty-note">暂无工单。实训启动后可刷新查看派单结果。</p>
+    <p v-else-if="data && !visibleTickets.length" class="empty-note">该状态暂无工单。</p>
     <ul v-else-if="data" class="business-list">
-      <li v-for="ticket in data.tickets" :key="ticket.id">
+      <li v-for="ticket in visibleTickets" :key="ticket.id">
         <strong>{{ ticket.code }} · {{ ticket.title }}</strong>
         <p>{{ ticket.priority }} · {{ !manager && ticket.status === 'pending' ? '待领取' : stateLabel(ticket.status) }}<template v-if="ticket.type === 'bug'"> · 缺陷修复</template><template v-else-if="ticket.type === 'change'"> · 需求变更</template></p>
         <div class="action-row">

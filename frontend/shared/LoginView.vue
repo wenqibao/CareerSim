@@ -51,7 +51,7 @@ async function submit() {
 <template>
   <main class="login-layout">
     <section class="entry-intro" aria-labelledby="entry-title">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">职</span><span>职境智训 <small>CAREERSIM AGENTS</small></span></div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">职</span><span>职境智训 <small>CAREERSIM</small></span></div>
       <div class="entry-copy">
         <p class="entry-role">{{ portal.name }}</p>
         <h1 id="entry-title">{{ portal.title }}</h1>

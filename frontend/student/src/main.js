@@ -5,6 +5,7 @@ import EventsView from '../../shared/EventsView.vue'
 import StudentHome from './StudentHome.vue'
 import TrainingView from './TrainingView.vue'
 import WorkspaceView from './WorkspaceView.vue'
+import HistoryView from './HistoryView.vue'
 import { mountPortal } from '../../shared/bootstrap.js'
 
 mountPortal({
@@ -15,12 +16,13 @@ mountPortal({
   otherName: '经理端',
   otherOrigin: import.meta.env.VITE_MANAGER_ORIGIN,
   pages: [
-    { path: '/', component: StudentHome, title: '工作台', summary: '组织当前项目、待办工单、返工与实训进度。' },
-    { path: '/training', component: TrainingView, title: '岗位实训中心', summary: '选择实训项目和训练模式。' },
-    { path: '/tickets', component: TicketsView, title: '工单中心', summary: '查看工单来源、验收标准与返工关联。' },
-    { path: '/workspace', component: WorkspaceView, title: '项目工作区', summary: '从同一会话读取授权文件，编辑代码并查看差异。' },
-    { path: '/agents', component: EventsView, title: 'Agent 协作', summary: '查看会话的导师消息、事件时间线与工具轨迹。' },
-    { path: '/quality', component: QualityView, title: '测试验收', summary: '按提交版本核对测试结果、失败日志与缺陷。' },
-    { path: '/growth', component: EvaluationView, title: '能力成长', summary: '查看评价证据、能力覆盖和后续训练。' },
+    { path: '/', icon: 'home', component: StudentHome, title: '工作台', summary: '查看当前实训、待办工单和工程进度。' },
+    { path: '/training', icon: 'folder', component: TrainingView, title: '岗位实训中心', summary: '选择项目与训练模式，开始新的岗位实训。' },
+    { path: '/tickets', icon: 'ticket', component: TicketsView, title: '工单中心', summary: '领取、跟进和提交同一会话的工单。' },
+    { path: '/workspace', icon: 'code', component: WorkspaceView, title: '项目工作区', summary: '编辑项目文件并查看保存记录与代码差异。' },
+    { path: '/agents', icon: 'agents', component: EventsView, title: 'Agent 协作', summary: '查看导师消息和会话事件。' },
+    { path: '/quality', icon: 'check', component: QualityView, title: '测试验收', summary: '运行公开测试，核对提交版本与验收结果。' },
+    { path: '/growth', icon: 'chart', component: EvaluationView, title: '能力成长', summary: '查看证据、能力覆盖和后续训练建议。' },
+    { path: '/history', icon: 'clock', component: HistoryView, title: '历史与资料', summary: '查看已参加的实训和账号资料。' },
   ],
 })
