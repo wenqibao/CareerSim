@@ -35,6 +35,9 @@ export async function request(method, url, { data, token, params } = {}) {
     const detail = messages[status]
     const envelope = error.response?.data
     const metadata = { status, code: envelope?.code, requestId: envelope?.request_id }
+    if (status === 409 && envelope?.code === 'FILE_VERSION_CONFLICT') {
+      metadata.fileConflict = envelope.details
+    }
     if (detail) throw new ApiError(...detail, metadata)
     if (status) throw new ApiError('server', '实训服务暂不可用，请稍后重试。')
     if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {

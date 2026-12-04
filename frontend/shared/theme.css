@@ -262,3 +262,10 @@ select { max-width: 100%; }
 .editor-logs pre { overflow: auto; max-height: 25rem; background: var(--canvas); padding: .7rem; }
 
 .test-output { overflow: auto; max-height: 25rem; background: var(--canvas); padding: .7rem; }
+.conflict-panel { margin-top: 1rem; border-top: 1px solid var(--divider); padding-top: .5rem; }
+.conflict-panel .business-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.conflict-panel .test-output { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 13rem; }
+
+@media (max-width: 640px) {
+  .conflict-panel .business-grid { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink } from 'vue-router'
 import { usePortal } from '../../shared/portal.js'
 import { useRequest } from '../../shared/useRequest.js'
 import { useTrainingSession } from '../../shared/useTrainingSession.js'
@@ -14,25 +14,32 @@ const files = useRequest(() => auth.api('GET', sessionPath('/files')))
 const diff = useRequest(() => auth.api('GET', sessionPath('/diff')))
 const opened = ref(null)
 const draft = ref('')
-const activeFile = ref('')
 const fileLoading = ref(false)
 const savePending = ref(false)
 const error = ref('')
 const feedback = ref('')
 const conflict = ref(false)
+const latestFile = ref(null)
 let fileRequest = 0
 const dirty = computed(() => opened.value && draft.value !== opened.value.content)
+
+function confirmLeaving() {
+  return !dirty.value || window.confirm('当前文件还有未保存的改动。要离开工作区吗？')
+}
+
+onBeforeRouteLeave(to => to.path === '/login' || confirmLeaving())
+onBeforeRouteUpdate((to, from) => to.query.session === from.query.session || confirmLeaving())
 
 watch(sessionId, id => {
   fileRequest += 1
   files.reset()
   diff.reset()
   opened.value = null
-  activeFile.value = ''
   fileLoading.value = false
   error.value = ''
   feedback.value = ''
   conflict.value = false
+  latestFile.value = null
   if (id) files.load()
 }, { immediate: true })
 
@@ -43,7 +50,6 @@ function filePath(id) {
 async function selectFile(id) {
   if (savePending.value) return
   const currentRequest = ++fileRequest
-  activeFile.value = id
   fileLoading.value = true
   error.value = ''
   feedback.value = ''
@@ -53,6 +59,7 @@ async function selectFile(id) {
     opened.value = file
     draft.value = file.content
     conflict.value = false
+    latestFile.value = null
   } catch (failure) {
     if (currentRequest === fileRequest) error.value = failure.message
   } finally {
@@ -79,10 +86,28 @@ async function save() {
   } catch (failure) {
     if (currentRequest !== fileRequest) return
     conflict.value = failure.code === 'FILE_VERSION_CONFLICT'
-    error.value = conflict.value ? '服务端已有更新。草稿保留在编辑器，可复制后重新读取。' : failure.message
+    const details = failure.fileConflict
+    latestFile.value = conflict.value && Number.isInteger(details?.expected_version)
+      && typeof details.current_content === 'string'
+      ? { version: details.expected_version, content: details.current_content }
+      : null
+    error.value = conflict.value ? '文件已在其他窗口更新。你的草稿仍保存在编辑器中。' : failure.message
   } finally {
     savePending.value = false
   }
+}
+
+function resolveConflict(keepDraft) {
+  if (!latestFile.value) return
+  const { version, content } = latestFile.value
+  opened.value = { ...opened.value, version, content }
+  if (!keepDraft) draft.value = content
+  latestFile.value = null
+  conflict.value = false
+  error.value = ''
+  diff.reset()
+  files.load()
+  feedback.value = keepDraft ? '草稿已保留。确认内容后再保存。' : '已载入服务端版本。'
 }
 </script>
 
@@ -116,9 +141,26 @@ async function save() {
           <button v-if="!opened.read_only" class="secondary" type="button" :disabled="!dirty || savePending || conflict || fileLoading" @click="save">
             {{ savePending ? '正在保存…' : '保存代码' }}
           </button>
-          <button v-if="dirty" type="button" class="secondary" :disabled="savePending || fileLoading"
+          <button v-if="dirty && !latestFile" type="button" class="secondary" :disabled="savePending || fileLoading"
             @click="selectFile(opened.id)">{{ conflict ? '丢弃草稿并重新读取' : '放弃未保存更改' }}</button>
         </div>
+        <section v-if="latestFile" class="conflict-panel" aria-labelledby="conflict-heading">
+          <h3 id="conflict-heading">对比文件版本</h3>
+          <div class="business-grid">
+            <div>
+              <h4>我的草稿</h4>
+              <pre class="test-output">{{ draft }}</pre>
+            </div>
+            <div>
+              <h4>服务端版本 {{ latestFile.version }}</h4>
+              <pre class="test-output">{{ latestFile.content }}</pre>
+            </div>
+          </div>
+          <div class="action-row">
+            <button type="button" class="secondary" @click="resolveConflict(true)">保留草稿并继续编辑</button>
+            <button type="button" class="secondary" @click="resolveConflict(false)">放弃草稿，载入服务端版本</button>
+          </div>
+        </section>
       </div>
     </section>
     <section class="work-panel" aria-labelledby="mentor-heading">

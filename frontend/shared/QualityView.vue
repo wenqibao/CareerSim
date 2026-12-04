@@ -17,6 +17,7 @@ const detail = useRequest(id => auth.api('GET', '/test-runs/' + encodeURICompone
 const detailId = ref('')
 const starting = ref(false)
 const polling = ref(false)
+const coolingDown = ref(false)
 const jobId = ref('')
 const jobState = ref('')
 const actionError = ref('')
@@ -25,6 +26,18 @@ const testStates = {
   queued: '排队中', running: '运行中', succeeded: '执行结束',
 }
 let sequence = 0
+let cooldownTimer
+
+function clearCooldown() {
+  clearTimeout(cooldownTimer)
+  coolingDown.value = false
+}
+
+function startCooldown() {
+  clearCooldown()
+  coolingDown.value = true
+  cooldownTimer = setTimeout(clearCooldown, 2000)
+}
 
 watch(sessionId, id => {
   sequence += 1
@@ -36,9 +49,10 @@ watch(sessionId, id => {
   actionError.value = ''
   starting.value = false
   polling.value = false
+  clearCooldown()
   if (id) load()
 }, { immediate: true })
-onScopeDispose(() => { sequence += 1 })
+onScopeDispose(() => { sequence += 1; clearCooldown() })
 
 async function inspect(id) {
   detail.reset()
@@ -74,7 +88,7 @@ async function observeJob(id, version) {
 }
 
 async function publicTest() {
-  if (starting.value || polling.value || !sessionId.value) return
+  if (starting.value || polling.value || coolingDown.value || !sessionId.value) return
   const version = ++sequence
   starting.value = true
   actionError.value = ''
@@ -83,12 +97,19 @@ async function publicTest() {
   try {
     const result = await auth.api('POST', sessionPath('/test-runs'), { data: { suite: 'public' } })
     if (version !== sequence) return
+    startCooldown()
     jobId.value = result.job_id
     jobState.value = result.status
     starting.value = false
     await observeJob(jobId.value, version)
   } catch (failure) {
-    if (version === sequence) actionError.value = failure.message
+    if (version !== sequence) return
+    if (failure.code === 'TEST_RUN_THROTTLED') {
+      startCooldown()
+      actionError.value = '测试运行过于频繁，请稍后再试。'
+    } else {
+      actionError.value = failure.message
+    }
   } finally {
     if (version === sequence) starting.value = false
   }
@@ -106,7 +127,7 @@ function resume() {
     <div class="panel-heading">
       <h2>会话测试记录</h2>
       <div class="action-row">
-        <button v-if="!manager" class="secondary" type="button" :disabled="starting || polling || ['queued','running'].includes(jobState)" @click="publicTest">运行公开测试</button>
+        <button v-if="!manager" class="secondary" type="button" :disabled="starting || polling || coolingDown || ['queued','running'].includes(jobState)" @click="publicTest">{{ coolingDown && !polling ? '冷却中…' : '运行公开测试' }}</button>
         <button class="secondary" type="button" :disabled="loading" @click="load">刷新记录</button>
       </div>
     </div>
