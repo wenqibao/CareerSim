@@ -1,0 +1,411 @@
+{
+  "note": "由修复前代码（c3e4df8）运行 e2e 生成的真实旧库行；用于复现历史 tool_calls.result 中的隐藏断言泄露",
+  "source_commit": "c3e4df89f78a1804a8d62336291521a0208ad3f1",
+  "generated_at_utc": "2026-12-04T10:11:11.061Z",
+  "legacy_test_runs": [
+    {
+      "id": "trn_26osgs3y",
+      "session_id": "ses_0emgxx0s",
+      "kind": "public",
+      "suite": "public",
+      "status": "passed",
+      "total": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "id": "trn_sgh2isx8",
+      "session_id": "ses_0emgxx0s",
+      "kind": "submission",
+      "suite": "race",
+      "status": "failed",
+      "total": 6,
+      "passed": 3,
+      "failed": 3
+    },
+    {
+      "id": "trn_n9h0d4ww",
+      "session_id": "ses_0emgxx0s",
+      "kind": "submission",
+      "suite": "race",
+      "status": "passed",
+      "total": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "id": "trn_k9lml1kr",
+      "session_id": "ses_0emgxx0s",
+      "kind": "submission",
+      "suite": "errors",
+      "status": "failed",
+      "total": 6,
+      "passed": 3,
+      "failed": 3
+    },
+    {
+      "id": "trn_9vyjz5ag",
+      "session_id": "ses_0emgxx0s",
+      "kind": "submission",
+      "suite": "errors",
+      "status": "passed",
+      "total": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "id": "trn_2193axbj",
+      "session_id": "ses_0emgxx0s",
+      "kind": "submission",
+      "suite": "change",
+      "status": "failed",
+      "total": 3,
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "id": "trn_isa9rwib",
+      "session_id": "ses_0emgxx0s",
+      "kind": "submission",
+      "suite": "change",
+      "status": "passed",
+      "total": 3,
+      "passed": 3,
+      "failed": 0
+    }
+  ],
+  "legacy_hidden_results": [
+    {
+      "case_name": "H1 连续切换城市时最终展示最后一次请求的城市",
+      "status": "fail",
+      "message": "|-\nExpected values to be strictly equal:\n+ actual - expected\n+ 'shanghai'\n- 'beijing'"
+    },
+    {
+      "case_name": "H2 旧请求晚返回不得覆盖最新天气数据",
+      "status": "fail",
+      "message": "|-\nExpected values to be strictly equal:\n+ actual - expected\n+ 'guangzhou'\n- 'chengdu'"
+    },
+    {
+      "case_name": "H3 旧请求失败不得影响最新查询结果",
+      "status": "fail",
+      "message": "|-\nExpected values to be strictly equal:\n+ actual - expected\n+ {\n+   code: 'UPSTREAM_ERROR',\n+   message: '加载失败',\n+   retryable: true\n+ }\n- null"
+    },
+    {
+      "case_name": "H4 查询不存在的城市时提示城市不存在并保留当前内容",
+      "status": "fail",
+      "message": "|-\nExpected values to be strictly equal:\ntrue !== false"
+    },
+    {
+      "case_name": "H5 接口异常时给出可重试提示并复位加载状态",
+      "status": "fail",
+      "message": "|-\nExpected values to be strictly equal:\ntrue !== false"
+    },
+    {
+      "case_name": "H6 重试上一次查询成功后清除错误并更新城市",
+      "status": "fail",
+      "message": "|-\n应提供 retryLast 重试入口\n+ actual - expected\n+ 'undefined'\n- 'function'"
+    },
+    {
+      "case_name": "C1 记录最近查询城市，最新在前且去重",
+      "status": "fail",
+      "message": "|-\nExpected values to be strictly deep-equal:\n+ actual - expected\n+ []\n- [\n-   'shanghai',\n-   'beijing'\n- ]"
+    },
+    {
+      "case_name": "C2 最近查询记录最多保留 5 条",
+      "status": "fail",
+      "message": "|-\nExpected values to be strictly equal:\n0 !== 5"
+    },
+    {
+      "case_name": "C3 查询失败不写入最近查询记录",
+      "status": "fail",
+      "message": "|-\nExpected values to be strictly deep-equal:\n+ actual - expected\n+ []\n- [\n-   'beijing'\n- ]"
+    }
+  ],
+  "legacy_agent_runs": [
+    {
+      "id": "run_mptj5jvs",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "SESSION_STARTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 4,
+      "started_at": "2026-12-04T10:10:39.015Z"
+    },
+    {
+      "id": "run_a2tht8e7",
+      "session_id": "ses_0emgxx0s",
+      "agent": "qa",
+      "trigger_type": "CODE_SUBMITTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 5,
+      "started_at": "2026-12-04T10:10:39.272Z"
+    },
+    {
+      "id": "run_1eq6afpl",
+      "session_id": "ses_0emgxx0s",
+      "agent": "qa",
+      "trigger_type": "TEST_FAILED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3,
+      "started_at": "2026-12-04T10:10:39.579Z"
+    },
+    {
+      "id": "run_vvimi1o3",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "BUG_CREATED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3,
+      "started_at": "2026-12-04T10:10:39.604Z"
+    },
+    {
+      "id": "run_wt7ykxdz",
+      "session_id": "ses_0emgxx0s",
+      "agent": "mentor",
+      "trigger_type": "STUDENT_HELP_REQUESTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 6,
+      "started_at": "2026-12-04T10:10:39.668Z"
+    },
+    {
+      "id": "run_2r4ff1rq",
+      "session_id": "ses_0emgxx0s",
+      "agent": "qa",
+      "trigger_type": "CODE_SUBMITTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 6,
+      "started_at": "2026-12-04T10:10:39.774Z"
+    },
+    {
+      "id": "run_y3gbrvm7",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "TICKET_ACCEPTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 4,
+      "started_at": "2026-12-04T10:10:40.031Z"
+    },
+    {
+      "id": "run_99wyo6lx",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "TICKET_ACCEPTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3,
+      "started_at": "2026-12-04T10:10:40.058Z"
+    },
+    {
+      "id": "run_6ka2y2w8",
+      "session_id": "ses_0emgxx0s",
+      "agent": "customer",
+      "trigger_type": "REQUIREMENT_CHANGE_READY",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 5,
+      "started_at": "2026-12-04T10:10:40.081Z"
+    },
+    {
+      "id": "run_pza6smn2",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "REQUIREMENT_CHANGED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 4,
+      "started_at": "2026-12-04T10:10:40.112Z"
+    },
+    {
+      "id": "run_3mfp1x3u",
+      "session_id": "ses_0emgxx0s",
+      "agent": "qa",
+      "trigger_type": "CODE_SUBMITTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 5,
+      "started_at": "2026-12-04T10:10:40.177Z"
+    },
+    {
+      "id": "run_37flt77x",
+      "session_id": "ses_0emgxx0s",
+      "agent": "qa",
+      "trigger_type": "TEST_FAILED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3,
+      "started_at": "2026-12-04T10:10:40.438Z"
+    },
+    {
+      "id": "run_22pnfwc1",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "BUG_CREATED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3,
+      "started_at": "2026-12-04T10:10:40.462Z"
+    },
+    {
+      "id": "run_oywx9nzr",
+      "session_id": "ses_0emgxx0s",
+      "agent": "qa",
+      "trigger_type": "CODE_SUBMITTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 6,
+      "started_at": "2026-12-04T10:10:40.545Z"
+    },
+    {
+      "id": "run_ob440x8j",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "TICKET_ACCEPTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3,
+      "started_at": "2026-12-04T10:10:40.801Z"
+    },
+    {
+      "id": "run_62uqx5ju",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "TICKET_ACCEPTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3,
+      "started_at": "2026-12-04T10:10:40.819Z"
+    },
+    {
+      "id": "run_niwb4yb0",
+      "session_id": "ses_0emgxx0s",
+      "agent": "qa",
+      "trigger_type": "CODE_SUBMITTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 5,
+      "started_at": "2026-12-04T10:10:40.872Z"
+    },
+    {
+      "id": "run_0g514g6m",
+      "session_id": "ses_0emgxx0s",
+      "agent": "qa",
+      "trigger_type": "TEST_FAILED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3,
+      "started_at": "2026-12-04T10:10:41.034Z"
+    },
+    {
+      "id": "run_zxsy511a",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "BUG_CREATED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3,
+      "started_at": "2026-12-04T10:10:41.057Z"
+    },
+    {
+      "id": "run_g601favw",
+      "session_id": "ses_0emgxx0s",
+      "agent": "qa",
+      "trigger_type": "CODE_SUBMITTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 6,
+      "started_at": "2026-12-04T10:10:41.136Z"
+    },
+    {
+      "id": "run_gk1s5yph",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "TICKET_ACCEPTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 4,
+      "started_at": "2026-12-04T10:10:41.294Z"
+    },
+    {
+      "id": "run_32fr0zek",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "TICKET_ACCEPTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3,
+      "started_at": "2026-12-04T10:10:41.320Z"
+    },
+    {
+      "id": "run_7bzqwpsu",
+      "session_id": "ses_0emgxx0s",
+      "agent": "evaluator",
+      "trigger_type": "TRAINING_COMPLETED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 7,
+      "started_at": "2026-12-04T10:10:41.343Z"
+    },
+    {
+      "id": "run_3rkr40ot",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "PROFILE_UPDATED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3,
+      "started_at": "2026-12-04T10:10:41.386Z"
+    },
+    {
+      "id": "run_partial_selfcheck",
+      "session_id": "ses_0emgxx0s",
+      "agent": "pm",
+      "trigger_type": "SESSION_STARTED",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 1,
+      "started_at": "2026-12-04T10:10:41.513Z"
+    }
+  ],
+  "legacy_tool_calls": [
+    {
+      "id": "cal_mtu4ajtf",
+      "run_id": "run_a2tht8e7",
+      "session_id": "ses_0emgxx0s",
+      "agent": "qa",
+      "tool_name": "get_test_output",
+      "args": "\"{\\\"run_id\\\":\\\"trn_sgh2isx8\\\"}\"",
+      "ok": 1,
+      "result": "\"{\\\"run\\\":{\\\"id\\\":\\\"trn_sgh2isx8\\\",\\\"status\\\":\\\"failed\\\",\\\"suite\\\":\\\"race\\\",\\\"total\\\":6,\\\"failed\\\":3},\\\"results\\\":[{\\\"name\\\":\\\"H1 连续切换城市时最终展示最后一次请求的城市\\\",\\\"status\\\":\\\"fail\\\",\\\"message\\\":\\\"|-\\\\nExpected values to be strictly equal:\\\\n+ actual - expected\\\\n+ 'shanghai'\\\\n- 'beijing'\\\"},{\\\"name\\\":\\\"H2 旧请求晚返回不得覆盖最新天气数据\\\",\\\"status\\\":\\\"fail\\\",\\\"message\\\":\\\"|-\\\\nExpected values to be strictly equal:\\\\n+ actual - expected\\\\n+ 'guangzhou'\\\\n- 'chengdu'\\\"},{\\\"name\\\":\\\"H3 旧请求失败不得影响最新查询结果\\\",\\\"status\\\":\\\"fail\\\",\\\"message\\\":\\\"|-\\\\nExpected values to be strictly equal:\\\\n+ actual - expected\\\\n+ {\\\\n+   code: 'UPSTREAM_ERROR',\\\\n+   message: '加载失败',\\\\n+   retryable: true\\\\n+ }\\\\n- null\\\"},{\\\"name\\\":\\\"R1 正常查询返回城市、名称与天气字段\\\",\\\"status\\\":\\\"pass\\\",\\\"message\\\":\\\"\\\"},{\\\"name\\\":\\\"R2 查询成功后 loading 复位且无错误\\\",\\\"status\\\":\\\"pass\\\",\\\"message\\\":\\\"\\\"},{\\\"name\\\":\\\"R3 顺序完成的多次查询以最后一次为准\\\",\\\"status\\\":\\\"pass\\\",\\\"message\\\":\\\"\\\"}],\\\"output_excerpt\\\":\\\"# __hidden__/race/race.test.js（注入模式：stdin，不落可读路径）\\\\nTAP version 13\\\\n# Subtest: H1 连续切换城市时最终展示最后一次请求的城市\\\\nnot ok 1 - H1 连续切换城市时最终展示最后一次请求的城市\\\\n  ---\\\\n  duration_ms: 2.6313\\\\n  type: 'test'\\\\n  location: 'C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\w1763\\\\\\\\\\\\\\\\Desktop\\\\\\\\\\\\\\\\race_2\\\\\\\\\\\\\\\\dist\\\\\\\\\\\\\\\\legacy-src\\\\\\\\\\\\\\\\backend\\\\\\\\\\\\\\\\data\\\\\\\\\\\\\\\\runs\\\\\\\\\\\\\\\\trn_sgh2isx8\\\\\\\\\\\\\\\\ws\\\\\\\\\\\\\\\\[eval1]:24:1'\\\\n  failureType: 'testCodeFailure'\\\\n  error: |-\\\\n    Expected values to be strictly equal:\\\\n    + actual - expected\\\\n    \\\\n    + 'shanghai'\\\\n    - 'beijing'\\\\n    \\\\n  code: 'ERR_ASSERTION'\\\\n  name: 'AssertionError'\\\\n  expected: 'beijing'\\\\n  actual: 'shanghai'\\\\n  operator: 'strictEqual'\\\\n  stack: |-\\\\n    TestContext.<anonymous> (file:///C:/Users/w1763/Desktop/race_2/dist/legacy-src/backend/data/runs/trn_sgh2isx8/ws/[eval1]:33:10)\\\\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\\\\n    async Test.run (node:internal/test_runner/test:1409:7)\\\\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)\\\\n  ...\\\\n# Subtest: H2 旧请求晚返回不得覆盖最新天气数据\\\\nnot ok 2 - H2 旧请求晚返回不得覆盖最新天气数据\\\\n  ---\\\\n  duration_ms: 0.4896\\\\n  type: 'test'\\\\n  location: 'C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\w1763\\\\\\\\\\\\\\\\Desktop\\\\\\\\\\\\\\\\race_2\\\\\\\\\\\\\\\\dist\\\\\\\\\\\\\\\\legacy-src\\\\\\\\\\\\\\\\backend\\\\\\\\\\\\\\\\data\\\\\\\\\\\\\\\\runs\\\\\\\\\\\\\\\\trn_sgh2isx8\\\\\\\\\\\\\\\\ws\\\\\\\\\\\\\\\\[eval1]:37:1'\\\\n  failureType: 'testCodeFailure'\\\\n  error: |-\\\\n    Expected values to be strictly equal:\\\\n    + actual - expected\\\\n    \\\\n    + 'guangzhou'\\\\n    - 'chengdu'\\\\n    \\\\n  code: 'ERR_ASSERTION'\\\\n  name: 'AssertionError'\\\\n  expected: 'chengdu'\\\\n  actual: 'guangzhou'\\\\n  operator: 'strictEqual'\\\\n  stack: |-\\\\n    TestContext.<anonymous> (file:///C:/Users/w1763/Desktop/race_2/dist/legacy-src/backend/data/runs/trn_sgh2isx8/ws/[eval1]:46:10)\\\\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\\\\n    async Test.run (node:internal/test_runner/test:1409:7)\\\\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\\\\n  ...\\\\n# Subtest: H3 旧请求失败不得影响最新查询结果\\\\nnot ok 3 - H3 旧请求失败不得影响最新查询结果\\\\n  ---\\\\n  duration_ms: 1.6927\\\\n  type: 'test'\\\\n  location: 'C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\w1763\\\\\\\\\\\\\\\\Desktop\\\\\\\\\\\\\\\\race_2\\\\\\\\\\\\\\\\dist\\\\\\\\\\\\\\\\legacy-src\\\\\\\\\\\\\\\\backend\\\\\\\\\\\\\\\\data\\\\\\\\\\\\\\\\runs\\\\\\\\\\\\\\\\trn_sgh2i…[truncated 1386 chars]\\\"}\"",
+      "created_at": "2026-12-04T10:10:39.565Z"
+    },
+    {
+      "id": "cal_noql1bgh",
+      "run_id": "run_3mfp1x3u",
+      "session_id": "ses_0emgxx0s",
+      "agent": "qa",
+      "tool_name": "get_test_output",
+      "args": "\"{\\\"run_id\\\":\\\"trn_k9lml1kr\\\"}\"",
+      "ok": 1,
+      "result": "\"{\\\"run\\\":{\\\"id\\\":\\\"trn_k9lml1kr\\\",\\\"status\\\":\\\"failed\\\",\\\"suite\\\":\\\"errors\\\",\\\"total\\\":6,\\\"failed\\\":3},\\\"results\\\":[{\\\"name\\\":\\\"H4 查询不存在的城市时提示城市不存在并保留当前内容\\\",\\\"status\\\":\\\"fail\\\",\\\"message\\\":\\\"|-\\\\nExpected values to be strictly equal:\\\\ntrue !== false\\\"},{\\\"name\\\":\\\"H5 接口异常时给出可重试提示并复位加载状态\\\",\\\"status\\\":\\\"fail\\\",\\\"message\\\":\\\"|-\\\\nExpected values to be strictly equal:\\\\ntrue !== false\\\"},{\\\"name\\\":\\\"H6 重试上一次查询成功后清除错误并更新城市\\\",\\\"status\\\":\\\"fail\\\",\\\"message\\\":\\\"|-\\\\n应提供 retryLast 重试入口\\\\n+ actual - expected\\\\n+ 'undefined'\\\\n- 'function'\\\"},{\\\"name\\\":\\\"R1 正常查询返回城市、名称与天气字段\\\",\\\"status\\\":\\\"pass\\\",\\\"message\\\":\\\"\\\"},{\\\"name\\\":\\\"R2 查询成功后 loading 复位且无错误\\\",\\\"status\\\":\\\"pass\\\",\\\"message\\\":\\\"\\\"},{\\\"name\\\":\\\"R3 顺序完成的多次查询以最后一次为准\\\",\\\"status\\\":\\\"pass\\\",\\\"message\\\":\\\"\\\"}],\\\"output_excerpt\\\":\\\"# __hidden__/errors/errors.test.js（注入模式：stdin，不落可读路径）\\\\nTAP version 13\\\\n# Subtest: H4 查询不存在的城市时提示城市不存在并保留当前内容\\\\nnot ok 1 - H4 查询不存在的城市时提示城市不存在并保留当前内容\\\\n  ---\\\\n  duration_ms: 1.6404\\\\n  type: 'test'\\\\n  location: 'C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\w1763\\\\\\\\\\\\\\\\Desktop\\\\\\\\\\\\\\\\race_2\\\\\\\\\\\\\\\\dist\\\\\\\\\\\\\\\\legacy-src\\\\\\\\\\\\\\\\backend\\\\\\\\\\\\\\\\data\\\\\\\\\\\\\\\\runs\\\\\\\\\\\\\\\\trn_k9lml1kr\\\\\\\\\\\\\\\\ws\\\\\\\\\\\\\\\\[eval1]:18:1'\\\\n  failureType: 'testCodeFailure'\\\\n  error: |-\\\\n    Expected values to be strictly equal:\\\\n    \\\\n    true !== false\\\\n    \\\\n  code: 'ERR_ASSERTION'\\\\n  name: 'AssertionError'\\\\n  expected: false\\\\n  actual: true\\\\n  operator: 'strictEqual'\\\\n  stack: |-\\\\n    TestContext.<anonymous> (file:///C:/Users/w1763/Desktop/race_2/dist/legacy-src/backend/data/runs/trn_k9lml1kr/ws/[eval1]:31:10)\\\\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\\\\n    async Test.run (node:internal/test_runner/test:1409:7)\\\\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)\\\\n  ...\\\\n# Subtest: H5 接口异常时给出可重试提示并复位加载状态\\\\nnot ok 2 - H5 接口异常时给出可重试提示并复位加载状态\\\\n  ---\\\\n  duration_ms: 0.2846\\\\n  type: 'test'\\\\n  location: 'C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\w1763\\\\\\\\\\\\\\\\Desktop\\\\\\\\\\\\\\\\race_2\\\\\\\\\\\\\\\\dist\\\\\\\\\\\\\\\\legacy-src\\\\\\\\\\\\\\\\backend\\\\\\\\\\\\\\\\data\\\\\\\\\\\\\\\\runs\\\\\\\\\\\\\\\\trn_k9lml1kr\\\\\\\\\\\\\\\\ws\\\\\\\\\\\\\\\\[eval1]:37:1'\\\\n  failureType: 'testCodeFailure'\\\\n  error: |-\\\\n    Expected values to be strictly equal:\\\\n    \\\\n    true !== false\\\\n    \\\\n  code: 'ERR_ASSERTION'\\\\n  name: 'AssertionError'\\\\n  expected: false\\\\n  actual: true\\\\n  operator: 'strictEqual'\\\\n  stack: |-\\\\n    TestContext.<anonymous> (file:///C:/Users/w1763/Desktop/race_2/dist/legacy-src/backend/data/runs/trn_k9lml1kr/ws/[eval1]:45:10)\\\\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\\\\n    async Test.run (node:internal/test_runner/test:1409:7)\\\\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\\\\n  ...\\\\n# Subtest: H6 重试上一次查询成功后清除错误并更新城市\\\\nnot ok 3 - H6 重试上一次查询成功后清除错误并更新城市\\\\n  ---\\\\n  duration_ms: 1.0453\\\\n  type: 'test'\\\\n  location: 'C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\w1763\\\\\\\\\\\\\\\\Desktop\\\\\\\\\\\\\\\\race_2\\\\\\\\\\\\\\\\dist\\\\\\\\\\\\\\\\legacy-src\\\\\\\\\\\\\\\\backend\\\\\\\\\\\\\\\\data\\\\\\\\\\\\\\\\runs\\\\\\\\\\\\\\\\trn_k9lml1kr\\\\\\\\\\\\\\\\ws\\\\\\\\\\\\\\\\[eval1]:51:1'\\\\n  failureType: 'testCodeFailure'\\\\n  error: |-\\\\n    应提…[truncated 1176 chars]\\\"}\"",
+      "created_at": "2026-12-04T10:10:40.425Z"
+    },
+    {
+      "id": "cal_0b1w3owl",
+      "run_id": "run_niwb4yb0",
+      "session_id": "ses_0emgxx0s",
+      "agent": "qa",
+      "tool_name": "get_test_output",
+      "args": "\"{\\\"run_id\\\":\\\"trn_2193axbj\\\"}\"",
+      "ok": 1,
+      "result": "\"{\\\"run\\\":{\\\"id\\\":\\\"trn_2193axbj\\\",\\\"status\\\":\\\"failed\\\",\\\"suite\\\":\\\"change\\\",\\\"total\\\":3,\\\"failed\\\":3},\\\"results\\\":[{\\\"name\\\":\\\"C1 记录最近查询城市，最新在前且去重\\\",\\\"status\\\":\\\"fail\\\",\\\"message\\\":\\\"|-\\\\nExpected values to be strictly deep-equal:\\\\n+ actual - expected\\\\n+ []\\\\n- [\\\\n-   'shanghai',\\\\n-   'beijing'\\\\n- ]\\\"},{\\\"name\\\":\\\"C2 最近查询记录最多保留 5 条\\\",\\\"status\\\":\\\"fail\\\",\\\"message\\\":\\\"|-\\\\nExpected values to be strictly equal:\\\\n0 !== 5\\\"},{\\\"name\\\":\\\"C3 查询失败不写入最近查询记录\\\",\\\"status\\\":\\\"fail\\\",\\\"message\\\":\\\"|-\\\\nExpected values to be strictly deep-equal:\\\\n+ actual - expected\\\\n+ []\\\\n- [\\\\n-   'beijing'\\\\n- ]\\\"}],\\\"output_excerpt\\\":\\\"# __hidden__/change/history.test.js（注入模式：stdin，不落可读路径）\\\\nTAP version 13\\\\n# Subtest: C1 记录最近查询城市，最新在前且去重\\\\nnot ok 1 - C1 记录最近查询城市，最新在前且去重\\\\n  ---\\\\n  duration_ms: 2.1954\\\\n  type: 'test'\\\\n  location: 'C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\w1763\\\\\\\\\\\\\\\\Desktop\\\\\\\\\\\\\\\\race_2\\\\\\\\\\\\\\\\dist\\\\\\\\\\\\\\\\legacy-src\\\\\\\\\\\\\\\\backend\\\\\\\\\\\\\\\\data\\\\\\\\\\\\\\\\runs\\\\\\\\\\\\\\\\trn_2193axbj\\\\\\\\\\\\\\\\ws\\\\\\\\\\\\\\\\[eval1]:20:1'\\\\n  failureType: 'testCodeFailure'\\\\n  error: |-\\\\n    Expected values to be strictly deep-equal:\\\\n    + actual - expected\\\\n    \\\\n    + []\\\\n    - [\\\\n    -   'shanghai',\\\\n    -   'beijing'\\\\n    - ]\\\\n    \\\\n  code: 'ERR_ASSERTION'\\\\n  name: 'AssertionError'\\\\n  expected:\\\\n    0: 'shanghai'\\\\n    1: 'beijing'\\\\n  actual:\\\\n  operator: 'deepStrictEqual'\\\\n  stack: |-\\\\n    TestContext.<anonymous> (file:///C:/Users/w1763/Desktop/race_2/dist/legacy-src/backend/data/runs/trn_2193axbj/ws/[eval1]:25:10)\\\\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\\\\n    async Test.run (node:internal/test_runner/test:1409:7)\\\\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)\\\\n  ...\\\\n# Subtest: C2 最近查询记录最多保留 5 条\\\\nnot ok 2 - C2 最近查询记录最多保留 5 条\\\\n  ---\\\\n  duration_ms: 1.0788\\\\n  type: 'test'\\\\n  location: 'C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\w1763\\\\\\\\\\\\\\\\Desktop\\\\\\\\\\\\\\\\race_2\\\\\\\\\\\\\\\\dist\\\\\\\\\\\\\\\\legacy-src\\\\\\\\\\\\\\\\backend\\\\\\\\\\\\\\\\data\\\\\\\\\\\\\\\\runs\\\\\\\\\\\\\\\\trn_2193axbj\\\\\\\\\\\\\\\\ws\\\\\\\\\\\\\\\\[eval1]:28:1'\\\\n  failureType: 'testCodeFailure'\\\\n  error: |-\\\\n    Expected values to be strictly equal:\\\\n    \\\\n    0 !== 5\\\\n    \\\\n  code: 'ERR_ASSERTION'\\\\n  name: 'AssertionError'\\\\n  expected: 5\\\\n  actual: 0\\\\n  operator: 'strictEqual'\\\\n  stack: |-\\\\n    TestContext.<anonymous> (file:///C:/Users/w1763/Desktop/race_2/dist/legacy-src/backend/data/runs/trn_2193axbj/ws/[eval1]:33:10)\\\\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\\\\n    async Test.run (node:internal/test_runner/test:1409:7)\\\\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\\\\n  ...\\\\n# Subtest: C3 查询失败不写入最近查询记录\\\\nnot ok 3 - C3 查询失败不写入最近查询记录\\\\n  ---\\\\n  duration_ms: 0.3606\\\\n  type: 'test'\\\\n  location: 'C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\w1763\\\\\\\\\\\\\\\\Desktop\\\\\\\\\\\\\\\\race_2\\\\\\\\\\\\\\\\dist\\\\\\\\\\\\\\\\legacy-src\\\\\\\\\\\\\\\\backend\\\\\\\\\\\\\\\\data\\\\\\\\\\\\\\\\runs\\\\\\\\\\\\\\\\trn_2193axbj\\\\\\\\\\\\\\\\ws\\\\\\\\\\\\\\\\[eval1]:37:1'…[truncated 755 chars]\\\"}\"",
+      "created_at": "2026-12-04T10:10:41.020Z"
+    }
+  ]
+}
