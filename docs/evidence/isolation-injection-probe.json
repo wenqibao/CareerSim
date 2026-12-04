@@ -1,0 +1,7 @@
+{
+  "exitCode": 0,
+  "injectedTestRan": true,
+  "hasFail": false,
+  "outputPreview": "TAP version 13\n# Subtest: 注入式用例可执行\nok 1 - 注入式用例可执行\n  ---\n  duration_ms: 0.6793\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0",
+  "note": "隐藏用例未落盘；学员代码目录只含 src"
+}

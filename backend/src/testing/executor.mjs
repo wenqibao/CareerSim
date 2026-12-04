@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { config } from '../config.mjs';
 import { newId, nowIso, truncate } from '../core/util.mjs';
 import { all, get, run, tx } from '../db/index.mjs';
@@ -104,23 +105,30 @@ function safeEnv() {
   return env;
 }
 
-function runNodeTestFile({ runDir, wsDir, tmpDir, file, timeoutMs, outFile }) {
+function runNodeTestFile({ runDir, wsDir, tmpDir, file, code, timeoutMs, outFile }) {
   return new Promise((resolve) => {
     const fd = fs.openSync(outFile, 'w');
+    const args = [
+      '--permission',
+      `--allow-fs-read=${runDir}`,
+      `--allow-fs-write=${tmpDir}`,
+      '--test-reporter=tap',
+      '--no-warnings',
+    ];
+    if (code != null) {
+      // 注入模式：隐藏用例不落盘，通过 -e 传入（学员目录内不存在隐藏用例文件）
+      args.push('--input-type=module', '-e', code);
+    } else {
+      args.push(file);
+    }
     let child;
     try {
-      child = spawn(
-        process.execPath,
-        [
-          '--permission',
-          `--allow-fs-read=${runDir}`,
-          `--allow-fs-write=${tmpDir}`,
-          '--test-reporter=tap',
-          '--no-warnings',
-          file,
-        ],
-        { cwd: wsDir, env: safeEnv(), stdio: ['ignore', fd, fd], windowsHide: true },
-      );
+      child = spawn(process.execPath, args, {
+        cwd: wsDir,
+        env: safeEnv(),
+        stdio: ['ignore', fd, fd],
+        windowsHide: true,
+      });
     } catch (error) {
       fs.closeSync(fd);
       resolve({ spawnError: error });
@@ -210,24 +218,61 @@ export async function runTests({
     } else {
       for (const file of source.files) {
         const rel = `${source.prefix}/${file.name}`;
-        const dest = path.join(wsDir, safeRelativePath(rel));
-        fs.mkdirSync(path.dirname(dest), { recursive: true });
-        fs.copyFileSync(file.abs, dest);
         const outFile = path.join(runDir, `tap-${file.name}.txt`);
-        const result = await runNodeTestFile({
-          runDir,
-          wsDir,
-          tmpDir,
-          file: safeRelativePath(rel),
-          timeoutMs: config.testing.timeoutMs,
-          outFile,
-        });
+        let result;
+        let label = rel;
+
+        if (source.hidden) {
+          // 隐藏用例默认不落盘：改写为绝对 file URL 后通过 -e 注入
+          const raw = fs.readFileSync(file.abs, 'utf8');
+          const wsUrl = pathToFileURL(wsDir).href;
+          const rewritten = raw.replace(/(['"])\.\.\/\.\.\/src\//g, `$1${wsUrl}/src/`);
+          if (rewritten.includes(wsUrl)) {
+            const code = `process.argv = ['node'];\n${rewritten}`;
+            label = `${rel}（注入模式，不落盘）`;
+            result = await runNodeTestFile({
+              runDir,
+              wsDir,
+              tmpDir,
+              code,
+              timeoutMs: config.testing.timeoutMs,
+              outFile,
+            });
+          } else {
+            // 相对引用未匹配时回退到落盘模式，避免静默失效
+            const dest = path.join(wsDir, safeRelativePath(rel));
+            fs.mkdirSync(path.dirname(dest), { recursive: true });
+            fs.copyFileSync(file.abs, dest);
+            label = `${rel}（落盘回退）`;
+            result = await runNodeTestFile({
+              runDir,
+              wsDir,
+              tmpDir,
+              file: safeRelativePath(rel),
+              timeoutMs: config.testing.timeoutMs,
+              outFile,
+            });
+          }
+        } else {
+          const dest = path.join(wsDir, safeRelativePath(rel));
+          fs.mkdirSync(path.dirname(dest), { recursive: true });
+          fs.copyFileSync(file.abs, dest);
+          result = await runNodeTestFile({
+            runDir,
+            wsDir,
+            tmpDir,
+            file: safeRelativePath(rel),
+            timeoutMs: config.testing.timeoutMs,
+            outFile,
+          });
+        }
+
         if (result.spawnError) {
           infraError = `子进程启动失败: ${result.spawnError.message}`;
           break;
         }
         if (result.killed) timedOut = true;
-        outputs.push(`# ${rel}\n${result.output}`);
+        outputs.push(`# ${label}\n${result.output}`);
         const parsed = parseTap(result.output);
         if (parsed.length === 0) {
           collected.push({
