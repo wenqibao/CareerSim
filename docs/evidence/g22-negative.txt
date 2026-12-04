@@ -1,0 +1,18 @@
+# G22 阻断能力验证（ISS-B-021）
+
+
+## 1) Docker 不可用（PATH 置空）
+exit_code: 1
+status: FAIL
+failed_checks: docker_available_now, probe_bound_to_head, probe_image_matches_local, e2e_bound_to_head
+docker: UNAVAILABLE / node:24-alpine / local=n/a / evidence=sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
+
+## 2) 证据 commit 与 HEAD 无关
+exit_code: 1
+status: FAIL
+failed_checks: probe_bound_to_head, e2e_bound_to_head
+
+## 3) 证据过期（max_age=0h）
+exit_code: 1
+status: FAIL
+failed_checks: probe_bound_to_head, probe_fresh, e2e_bound_to_head, e2e_fresh

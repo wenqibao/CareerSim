@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "commit": "f18d25cb154742f363b7f0ace6240c75aa1246b2",
+  "commit": "74294c489c2809dcf7c59f9ebf73478239188812",
   "mode": "container",
   "backend": "docker",
   "image": "node:24-alpine",
@@ -11,7 +11,7 @@
   "docker_version": "29.10.1",
   "node": "v24.21.0",
   "platform": "win32",
-  "generated_at": "2026-12-04T13:21:33.889Z",
+  "generated_at": "2026-12-04T13:22:11.405Z",
   "container_args": [
     "--network none",
     "--read-only",
@@ -31,31 +31,31 @@
       "pass": true,
       "exit_code": 0,
       "oom_evidence": false,
-      "duration_ms": 7588,
-      "output_excerpt": "TAP version 13\n# Subtest: no network\nok 1 - no network\n  ---\n  duration_ms: 4.651689\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3010.847591\n"
+      "duration_ms": 3504,
+      "output_excerpt": "TAP version 13\n# Subtest: no network\nok 1 - no network\n  ---\n  duration_ms: 5.704395\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3011.149967\n"
     },
     {
       "name": "只读根：写 / 失败",
       "pass": true,
       "exit_code": 0,
       "oom_evidence": false,
-      "duration_ms": 478,
-      "output_excerpt": "TAP version 13\n# Subtest: readonly root\nok 1 - readonly root\n  ---\n  duration_ms: 1.306461\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 12.665726\n"
+      "duration_ms": 531,
+      "output_excerpt": "TAP version 13\n# Subtest: readonly root\nok 1 - readonly root\n  ---\n  duration_ms: 1.438393\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 12.79719\n"
     },
     {
       "name": "可写 /tmp：写成功",
       "pass": true,
       "exit_code": 0,
       "oom_evidence": false,
-      "duration_ms": 497,
-      "output_excerpt": "TAP version 13\n# Subtest: tmp writable\nok 1 - tmp writable\n  ---\n  duration_ms: 4.767016\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 15.63428\n"
+      "duration_ms": 471,
+      "output_excerpt": "TAP version 13\n# Subtest: tmp writable\nok 1 - tmp writable\n  ---\n  duration_ms: 4.698253\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 15.652724\n"
     },
     {
       "name": "内存限额：超限分配被终止",
       "pass": true,
       "exit_code": 137,
       "oom_evidence": true,
-      "duration_ms": 708,
+      "duration_ms": 658,
       "output_excerpt": "\n"
     }
   ],

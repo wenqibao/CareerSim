@@ -5,12 +5,12 @@
     "image": "node:24-alpine",
     "image_id": "sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c",
     "docker_version": "29.10.1",
-    "commit": "f18d25cb154742f363b7f0ace6240c75aa1246b2"
+    "commit": "74294c489c2809dcf7c59f9ebf73478239188812"
   },
-  "started_at": "2026-12-04T13:21:34.104Z",
-  "duration_ms": 9890,
-  "base_url": "http://127.0.0.1:4345/api/v1",
-  "session_id": "ses_w182wnim",
+  "started_at": "2026-12-04T13:22:11.551Z",
+  "duration_ms": 9787,
+  "base_url": "http://127.0.0.1:12828/api/v1",
+  "session_id": "ses_dahecc14",
   "total": 82,
   "passed": 82,
   "failed": 0,
@@ -24,7 +24,7 @@
         "message": "未认证或令牌已失效",
         "data": null,
         "details": null,
-        "request_id": "req_dy52xarx"
+        "request_id": "req_yc90pmgw"
       }
     },
     {
@@ -61,19 +61,19 @@
         "message": "created",
         "data": {
           "session": {
-            "id": "ses_w182wnim",
-            "project_id": "prj_p8kmf7av",
-            "student_id": "usr_0ra67jfi",
+            "id": "ses_dahecc14",
+            "project_id": "prj_okt9t16x",
+            "student_id": "usr_gsn8ck4z",
             "manager_id": null,
             "mode": "training",
             "status": "created",
             "phase": "setup",
             "started_at": null,
             "completed_at": null,
-            "created_at": "2026-12-04T13:21:34.487Z"
+            "created_at": "2026-12-04T13:22:11.912Z"
           },
           "project": {
-            "id": "prj_p8kmf7av",
+            "id": "prj_okt9t16x",
             "code": "WEATHER-CONSOLE",
             "name": "企业天气查询系统维护",
             "description": "某企业对外天气查询服务的前端状态层维护项目。系统已上线，历史代码存在异步竞态与错误处理缺陷，需要通过工单化维护流程完成修复、变更与交付。",
@@ -81,10 +81,10 @@
             "scenario_key": "weather-console",
             "mode": "baseline",
             "status": "active",
-            "created_at": "2026-12-04T13:21:34.172Z"
+            "created_at": "2026-12-04T13:22:11.617Z"
           }
         },
-        "request_id": "req_fme2fflt"
+        "request_id": "req_v3dwa3zl"
       }
     },
     {
@@ -96,19 +96,19 @@
         "message": "ok",
         "data": {
           "session": {
-            "id": "ses_w182wnim",
-            "project_id": "prj_p8kmf7av",
-            "student_id": "usr_0ra67jfi",
+            "id": "ses_dahecc14",
+            "project_id": "prj_okt9t16x",
+            "student_id": "usr_gsn8ck4z",
             "manager_id": null,
             "mode": "training",
             "status": "running",
             "phase": "development",
-            "started_at": "2026-12-04T13:21:34.524Z",
+            "started_at": "2026-12-04T13:22:11.934Z",
             "completed_at": null,
-            "created_at": "2026-12-04T13:21:34.487Z"
+            "created_at": "2026-12-04T13:22:11.912Z"
           },
           "progress": {
-            "session_id": "ses_w182wnim",
+            "session_id": "ses_dahecc14",
             "tickets_total": 0,
             "tickets_by_status": {},
             "required_total": 0,
@@ -120,10 +120,10 @@
             "files_total": 6,
             "files_changed": 0,
             "events_total": 1,
-            "last_event_at": "2026-12-04T13:21:34.526Z"
+            "last_event_at": "2026-12-04T13:22:11.936Z"
           }
         },
-        "request_id": "req_lvckedzg"
+        "request_id": "req_wdqa30bh"
       }
     },
     {
@@ -142,8 +142,8 @@
       "name": "PM 创建的工单记录来源事件（source_event_id）",
       "ok": true,
       "detail": {
-        "ticket_source": "evt_f1ga58jt",
-        "session_started_event": "evt_f1ga58jt"
+        "ticket_source": "evt_yghv92be",
+        "session_started_event": "evt_yghv92be"
       }
     },
     {
@@ -170,30 +170,30 @@
       "name": "公开测试真实执行完成",
       "ok": true,
       "detail": {
-        "id": "job_0z01j8k1",
+        "id": "job_pdmphf3d",
         "type": "PUBLIC_TEST",
         "status": "succeeded",
-        "session_id": "ses_w182wnim",
+        "session_id": "ses_dahecc14",
         "ref_type": "session",
-        "ref_id": "ses_w182wnim",
+        "ref_id": "ses_dahecc14",
         "result": {
-          "run_id": "trn_d05gcc9u",
+          "run_id": "trn_kntzqkk3",
           "status": "passed",
           "total": 3,
           "passed": 3,
           "failed": 0
         },
         "error": null,
-        "created_at": "2026-12-04T13:21:34.593Z",
-        "updated_at": "2026-12-04T13:21:35.384Z",
-        "finished_at": "2026-12-04T13:21:35.384Z"
+        "created_at": "2026-12-04T13:22:11.999Z",
+        "updated_at": "2026-12-04T13:22:12.767Z",
+        "finished_at": "2026-12-04T13:22:12.767Z"
       }
     },
     {
       "name": "初始代码公开测试通过",
       "ok": true,
       "detail": {
-        "run_id": "trn_d05gcc9u",
+        "run_id": "trn_kntzqkk3",
         "status": "passed",
         "total": 3,
         "passed": 3,
@@ -214,32 +214,32 @@
       "name": "提交返回真实测试结果",
       "ok": true,
       "detail": {
-        "id": "job_u8culvj4",
+        "id": "job_gz4wuw34",
         "type": "CODE_SUBMISSION",
         "status": "succeeded",
-        "session_id": "ses_w182wnim",
+        "session_id": "ses_dahecc14",
         "ref_type": "submission",
-        "ref_id": "sub_qpcedicb",
+        "ref_id": "sub_s1ard0tv",
         "result": {
-          "submission_id": "sub_qpcedicb",
-          "run_id": "trn_0xitqwk5",
+          "submission_id": "sub_s1ard0tv",
+          "run_id": "trn_1s0ehazt",
           "status": "failed",
           "total": 6,
           "passed": 3,
           "failed": 3
         },
         "error": null,
-        "created_at": "2026-12-04T13:21:35.465Z",
-        "updated_at": "2026-12-04T13:21:36.979Z",
-        "finished_at": "2026-12-04T13:21:36.979Z"
+        "created_at": "2026-12-04T13:22:12.821Z",
+        "updated_at": "2026-12-04T13:22:14.269Z",
+        "finished_at": "2026-12-04T13:22:14.269Z"
       }
     },
     {
       "name": "提交任务的 job.result 含 run_id 与统计",
       "ok": true,
       "detail": {
-        "submission_id": "sub_qpcedicb",
-        "run_id": "trn_0xitqwk5",
+        "submission_id": "sub_s1ard0tv",
+        "run_id": "trn_1s0ehazt",
         "status": "failed",
         "total": 6,
         "passed": 3,
@@ -298,7 +298,7 @@
     {
       "name": "缺陷工单不泄露隐藏用例名称（学员可见字段）",
       "ok": true,
-      "detail": "缺陷：异步竞态：旧响应覆盖最新状态|异步竞态：旧响应覆盖最新状态\n\n证据：测试运行 trn_0xitqwk5：失败 3 个用例，影响文件 未识别\n父工单：DEV"
+      "detail": "缺陷：异步竞态：旧响应覆盖最新状态|异步竞态：旧响应覆盖最新状态\n\n证据：测试运行 trn_1s0ehazt：失败 3 个用例，影响文件 未识别\n父工单：DEV"
     },
     {
       "name": "存在真实失败测试记录",
@@ -325,17 +325,17 @@
       "name": "导师 Agent 执行完成",
       "ok": true,
       "detail": {
-        "id": "job_4xine688",
+        "id": "job_2hj9pczw",
         "type": "MENTOR_HELP",
         "status": "succeeded",
-        "session_id": "ses_w182wnim",
+        "session_id": "ses_dahecc14",
         "ref_type": "session",
-        "ref_id": "ses_w182wnim",
+        "ref_id": "ses_dahecc14",
         "result": {},
         "error": null,
-        "created_at": "2026-12-04T13:21:37.117Z",
-        "updated_at": "2026-12-04T13:21:37.161Z",
-        "finished_at": "2026-12-04T13:21:37.161Z"
+        "created_at": "2026-12-04T13:22:14.410Z",
+        "updated_at": "2026-12-04T13:22:14.453Z",
+        "finished_at": "2026-12-04T13:22:14.453Z"
       }
     },
     {
@@ -352,24 +352,24 @@
       "name": "部分修复提交执行成功",
       "ok": true,
       "detail": {
-        "id": "job_1xqf34zz",
+        "id": "job_ee2wcqoc",
         "type": "CODE_SUBMISSION",
         "status": "succeeded",
-        "session_id": "ses_w182wnim",
+        "session_id": "ses_dahecc14",
         "ref_type": "submission",
-        "ref_id": "sub_hc2llv39",
+        "ref_id": "sub_7spuek5k",
         "result": {
-          "submission_id": "sub_hc2llv39",
-          "run_id": "trn_r0tlelnn",
+          "submission_id": "sub_7spuek5k",
+          "run_id": "trn_305kmgdr",
           "status": "passed",
           "total": 6,
           "passed": 6,
           "failed": 0
         },
         "error": null,
-        "created_at": "2026-12-04T13:21:37.195Z",
-        "updated_at": "2026-12-04T13:21:38.620Z",
-        "finished_at": "2026-12-04T13:21:38.620Z"
+        "created_at": "2026-12-04T13:22:14.488Z",
+        "updated_at": "2026-12-04T13:22:15.860Z",
+        "finished_at": "2026-12-04T13:22:15.860Z"
       }
     },
     {
@@ -396,8 +396,8 @@
       "name": "CHG-001 关联需求（requirement_id 与事件一致）",
       "ok": true,
       "detail": {
-        "ticket_requirement": "req_r1kvlmf5",
-        "event_requirement": "req_r1kvlmf5"
+        "ticket_requirement": "req_1ovcrelh",
+        "event_requirement": "req_1ovcrelh"
       }
     },
     {
@@ -451,7 +451,7 @@
     {
       "name": "评价报告已生成",
       "ok": true,
-      "detail": "rpt_hb97w52l"
+      "detail": "rpt_ipvvuyay"
     },
     {
       "name": "评价含 6 个维度",
@@ -746,47 +746,47 @@
   "steps": [
     {
       "name": "认证与权限",
-      "at": 311
+      "at": 293
     },
     {
       "name": "项目与会话",
-      "at": 373
+      "at": 352
     },
     {
       "name": "公开测试（初始缺陷）",
-      "at": 482
+      "at": 445
     },
     {
       "name": "第一轮提交：真实测试失败 → 缺陷 → 返工",
-      "at": 1345
+      "at": 1253
     },
     {
       "name": "导师协作（真实求助链路）",
-      "at": 3010
+      "at": 2856
     },
     {
       "name": "第二轮：只修竞态（部分修复）",
-      "at": 3066
+      "at": 2912
     },
     {
       "name": "第三轮：DEV-002 错误处理",
-      "at": 4654
+      "at": 4445
     },
     {
       "name": "第四轮：变更需求 CHG-001（最近查询记录）",
-      "at": 7631
+      "at": 7515
     },
     {
       "name": "交付与能力评价",
-      "at": 9447
+      "at": 9346
     },
     {
       "name": "Agent 与事件追溯",
-      "at": 9470
+      "at": 9366
     },
     {
       "name": "经理端与双端一致性",
-      "at": 9484
+      "at": 9378
     }
   ],
   "tickets": [
