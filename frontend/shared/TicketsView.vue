@@ -7,6 +7,7 @@ import { useTrainingSession } from './useTrainingSession.js'
 import { stateLabel } from './businessLabels.js'
 import LoadFeedback from './LoadFeedback.vue'
 import SessionPicker from './SessionPicker.vue'
+import TicketIntervention from './TicketIntervention.vue'
 
 const { auth, portal } = usePortal()
 const { sessionId, sessionPath } = useTrainingSession()
@@ -34,6 +35,13 @@ function open(id) {
   detailId.value = id
   detail.reset()
   return detail.load(id)
+}
+
+async function showIntervention(ticket) {
+  if (detailId.value !== ticket.id || sessionId.value !== ticket.session_id) return
+  detail.data.value = { ...detail.data.value, ticket }
+  message.value = '工单干预已保存。'
+  await load()
 }
 
 async function claim(ticket) {
@@ -89,6 +97,8 @@ async function claim(ticket) {
         </ul>
         <p v-if="detail.data.value.ticket.parent_ticket_id">父工单 {{ detail.data.value.ticket.parent_ticket_id }}</p>
         <p v-if="detail.data.value.ticket.source_event_id">来源事件 {{ detail.data.value.ticket.source_event_id }}</p>
+        <TicketIntervention v-if="manager" :key="detail.data.value.ticket.id" :ticket="detail.data.value.ticket"
+          @saved="showIntervention" />
       </div>
     </section>
   </section>

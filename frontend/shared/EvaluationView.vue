@@ -1,8 +1,9 @@
 <script setup>
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { usePortal } from './portal.js'
 import { useTrainingSession } from './useTrainingSession.js'
 import { useRequest } from './useRequest.js'
+import { dateLabel } from './businessLabels.js'
 import LoadFeedback from './LoadFeedback.vue'
 import SessionPicker from './SessionPicker.vue'
 
@@ -11,7 +12,28 @@ const { sessionId, sessionPath } = useTrainingSession()
 const { data, loading, error, load, reset } = useRequest(() => portal.role === 'manager'
   ? auth.api('GET', '/manager/reports', { params: { session_id: sessionId.value } })
   : auth.api('GET', sessionPath('/evaluation')))
-watch(sessionId, id => { reset(); if (id) load() }, { immediate: true })
+const recommendations = useRequest(async () => {
+  const { messages } = await auth.api('GET', sessionPath('/messages'))
+  return messages.filter(item => item.meta?.kind === 'recommendation')
+})
+const summaryLabels = {
+  tickets_total: '工单', tickets_done: '已完成必做工单', bug_tickets: '缺陷工单', bugs_closed: '已关闭缺陷',
+  submissions: '提交', test_runs: '测试运行', self_test_runs: '公开自测', mentor_messages: '导师消息',
+}
+const report = computed(() => data.value?.report)
+const evaluation = computed(() => data.value?.evaluation)
+const coverage = computed(() => report.value?.coverage ?? evaluation.value?.coverage)
+const metrics = computed(() => report.value?.evidence ?? evaluation.value?.evidence_summary)
+const dimensions = computed(() => {
+  const live = evaluation.value?.dimensions ?? []
+  if (!report.value) return live
+  return Object.entries(report.value.scores ?? {})
+    .filter(([key, entry]) => key !== 'total_score' && entry && typeof entry === 'object')
+    .map(([key, entry]) => ({ key, name: live.find(item => item.key === key)?.name ?? key, ...entry }))
+})
+
+watch(sessionId, id => { reset(); recommendations.reset(); if (id) load() }, { immediate: true })
+watch(() => report.value?.id, id => { recommendations.reset(); if (id) recommendations.load() })
 </script>
 
 <template>
@@ -22,18 +44,38 @@ watch(sessionId, id => { reset(); if (id) load() }, { immediate: true })
       <button type="button" class="secondary" :disabled="loading" @click="load">刷新</button>
     </div>
     <LoadFeedback :loading="loading" :error="error" @retry="load" />
-    <template v-if="data?.evaluation">
-      <p v-if="!data.report" class="notice" role="status">正式报告待生成。以下为当前证据覆盖。</p>
-      <p>综合得分 {{ data.report ? (data.evaluation.total_score ?? '未评估') : '待评价' }}</p>
-      <p>已评估 {{ data.evaluation.coverage.evaluated }} / {{ data.evaluation.coverage.total }} 个维度</p>
+    <template v-if="evaluation">
+      <p v-if="!report" class="notice" role="status">正式报告待生成。以下为当前证据覆盖。</p>
+      <p v-else>报告版本 {{ report.rules_version }} · {{ dateLabel(report.created_at) }}</p>
+      <p>综合得分 {{ report ? (report.scores?.total_score ?? '未评估') : '待评价' }}</p>
+      <p v-if="coverage">已评估 {{ coverage.evaluated }} / {{ coverage.total }} 个维度</p>
       <ul class="business-list">
-        <li v-for="dimension in data.evaluation.dimensions" :key="dimension.key">
+        <li v-for="dimension in dimensions" :key="dimension.key">
           <strong>{{ dimension.name }}</strong>
           <p v-if="dimension.evaluated && dimension.score != null">{{ dimension.score }} 分</p>
           <p v-else>未评估</p>
+          <p v-if="dimension.evidence?.length">证据 {{ dimension.evidence.join('、') }}</p>
         </li>
       </ul>
-      <p v-if="data.report?.summary" class="preserve-lines">{{ data.report.summary }}</p>
+      <div v-if="metrics" class="ticket-detail">
+        <h3>评价依据</h3>
+        <dl class="dashboard-grid metrics">
+          <template v-for="(label, key) in summaryLabels" :key="key">
+            <div v-if="typeof metrics[key] === 'number'" class="work-panel">
+              <dt>{{ label }}</dt><dd>{{ metrics[key] }}</dd>
+            </div>
+          </template>
+        </dl>
+      </div>
+      <p v-if="report?.summary" class="preserve-lines">{{ report.summary }}</p>
+      <div v-if="report" class="ticket-detail">
+        <h3>后续训练建议</h3>
+        <LoadFeedback :loading="recommendations.loading.value" :error="recommendations.error.value" @retry="recommendations.load" />
+        <p v-if="recommendations.data.value?.length === 0">暂无后续训练建议。</p>
+        <ul v-else-if="recommendations.data.value" class="business-list">
+          <li v-for="item in recommendations.data.value" :key="item.id" class="preserve-lines">{{ item.content }}</li>
+        </ul>
+      </div>
     </template>
   </section>
 </template>

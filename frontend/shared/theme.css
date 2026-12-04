@@ -22,7 +22,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; min-width: 300px; }
 a { color: var(--primary); }
-button, input { font: inherit; }
+button, input, textarea { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
@@ -255,6 +255,15 @@ select { max-width: 100%; }
 .agent-list li { background: var(--canvas); padding: .35rem .6rem; border-radius: 5px; }
 .metrics dd { margin: .45rem 0 0; font-size: 1.6rem; font-weight: 650; }
 .assignment-form { display: grid; gap: .6rem; max-width: 30rem; }
+.assignment-form input, .assignment-form textarea {
+  width: 100%;
+  padding: .55rem .65rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.assignment-form textarea { resize: vertical; }
 .file-list button { width: 100%; text-align: left; overflow-wrap: anywhere; margin-top: .4rem; }
 .file-list button[aria-pressed="true"] { background: var(--canvas); font-weight: 650; }
 .editor-grid > section { min-width: 0; }

@@ -13,6 +13,7 @@ const { sessionId, sessionPath } = useTrainingSession()
 const { data, loading, error, load, reset } = useRequest(() => manager
   ? auth.api('GET', '/manager/test-runs', { params: { session_id: sessionId.value } })
   : auth.api('GET', sessionPath('/test-runs')))
+const submissions = useRequest(() => auth.api('GET', sessionPath('/submissions')))
 const detail = useRequest(id => auth.api('GET', '/test-runs/' + encodeURIComponent(id)))
 const detailId = ref('')
 const starting = ref(false)
@@ -43,6 +44,7 @@ watch(sessionId, id => {
   sequence += 1
   reset()
   detail.reset()
+  submissions.reset()
   detailId.value = ''
   jobId.value = ''
   jobState.value = ''
@@ -50,7 +52,7 @@ watch(sessionId, id => {
   starting.value = false
   polling.value = false
   clearCooldown()
-  if (id) load()
+  if (id) { load(); submissions.load() }
 }, { immediate: true })
 onScopeDispose(() => { sequence += 1; clearCooldown() })
 
@@ -160,5 +162,21 @@ function resume() {
         <pre v-if="manager && detail.data.value.run.output_excerpt" class="test-output">{{ detail.data.value.run.output_excerpt }}</pre>
       </template>
     </section>
+  </section>
+  <section v-if="sessionId" class="work-panel ticket-detail" aria-labelledby="submissions-title">
+    <div class="panel-heading">
+      <h2 id="submissions-title">提交记录</h2>
+      <button class="secondary" type="button" :disabled="submissions.loading.value" @click="submissions.load">刷新提交</button>
+    </div>
+    <LoadFeedback :loading="submissions.loading.value" :error="submissions.error.value" @retry="submissions.load" />
+    <p v-if="submissions.data.value?.submissions.length === 0">暂无提交验收记录。</p>
+    <ul v-else-if="submissions.data.value" class="business-list">
+      <li v-for="entry in submissions.data.value.submissions" :key="entry.id">
+        <strong>{{ entry.summary }}</strong>
+        <p>{{ entry.id }} · {{ dateLabel(entry.created_at) }} · {{ entry.status }} · 第 {{ entry.attempt }} 次提交</p>
+        <p>工作区版本 {{ entry.workspace_version }}</p>
+        <button v-if="entry.test_run_id" type="button" class="secondary" @click="inspect(entry.test_run_id)">查看关联测试</button>
+      </li>
+    </ul>
   </section>
 </template>

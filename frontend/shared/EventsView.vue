@@ -6,6 +6,8 @@ import { useRequest } from './useRequest.js'
 import { stateLabel, dateLabel } from './businessLabels.js'
 import SessionPicker from './SessionPicker.vue'
 import LoadFeedback from './LoadFeedback.vue'
+import MentorPanel from './MentorPanel.vue'
+import AgentRuns from './AgentRuns.vue'
 
 const { auth, portal } = usePortal()
 const { sessionId, sessionPath } = useTrainingSession()
@@ -45,4 +47,6 @@ watch(sessionId, id => { reset(); if (id) load() }, { immediate: true })
       </ol>
     </template>
   </section>
+  <AgentRuns v-if="sessionId && portal.role === 'manager'" :key="sessionId" :session-id="sessionId" />
+  <MentorPanel v-else-if="sessionId" :key="sessionId" :session-id="sessionId" @answered="load" />
 </template>
