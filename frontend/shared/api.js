@@ -6,9 +6,10 @@ const client = axios.create({
 })
 
 export class ApiError extends Error {
-  constructor(kind, message) {
+  constructor(kind, message, metadata = {}) {
     super(message)
     this.kind = kind
+    Object.assign(this, metadata)
   }
 }
 
@@ -20,7 +21,7 @@ const messages = {
   422: ['invalid', '服务端未接受提交内容，请检查输入。'],
 }
 
-async function request(method, url, { data, token } = {}) {
+export async function request(method, url, { data, token, params } = {}) {
   if (!client.defaults.baseURL) {
     throw new ApiError('configuration', '尚未配置实训服务地址。')
   }
@@ -28,11 +29,13 @@ async function request(method, url, { data, token } = {}) {
   const headers = token ? { Authorization: 'Bearer ' + token } : undefined
   let response
   try {
-    response = await client.request({ method, url, data, headers })
+    response = await client.request({ method, url, data, headers, params })
   } catch (error) {
     const status = error.response?.status
     const detail = messages[status]
-    if (detail) throw new ApiError(...detail)
+    const envelope = error.response?.data
+    const metadata = { status, code: envelope?.code, requestId: envelope?.request_id }
+    if (detail) throw new ApiError(...detail, metadata)
     if (status) throw new ApiError('server', '实训服务暂不可用，请稍后重试。')
     if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
       throw new ApiError('timeout', '连接实训服务超时，请重试。')
@@ -41,7 +44,7 @@ async function request(method, url, { data, token } = {}) {
   }
 
   if (response.status === 204) return null
-  if (!response.data || !Object.hasOwn(response.data, 'data')) {
+  if (response.data?.code !== 0 || !Object.hasOwn(response.data, 'data')) {
     throw new ApiError('contract', '实训服务返回了无法识别的响应。')
   }
   return response.data.data

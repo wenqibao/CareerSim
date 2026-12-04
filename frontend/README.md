@@ -1,35 +1,30 @@
 # 职境智训 · 双端前端
 
-使用 Vue 3、Vite、Vue Router、Pinia 和 Axios。学生端与经理端分别拥有 HTML 入口、页面配置、部署地址和构建产物。共用品牌样式、认证表单、请求封装和访问守卫。
+学生端和经理端使用 Vue 3、Vite、Vue Router、Pinia 和 Axios，各有独立入口、路由、站点和构建产物。两端共用品牌样式、角色守卫和请求封装。学生工作区使用按需加载的 Monaco。
 
 ## 安装、启动与构建
 
-在 `frontend` 目录运行。当前开发环境使用 Node.js 22.11.0 和 npm 10.9.0。
+在 `frontend` 目录运行。前端开发环境使用 Node.js 22.11.0 和 npm 10.9.0。
 
 ```powershell
 npm ci
-npm run dev:student
-# 在另一个终端
-npm run dev:manager
-# 构建两端
 npm run build
+# 独立终端执行以下两项
+npm run dev:student
+npm run dev:manager
 ```
 
-学生端默认访问 `http://localhost:5173`，经理端默认访问 `http://localhost:5174`。生产产物分别位于 `student/dist` 与 `manager/dist`。部署到两个站点根目录，并配置 HTML history fallback。生产环境使用 HTTPS，两端分别配置站点地址，服务端 CORS 放行实际来源。
+学生端默认 `http://localhost:5173`，经理端默认 `http://localhost:5174`。生产产物分别位于 `student/dist` 与 `manager/dist`。部署到两个站点根目录，并配置 HTML history fallback。生产环境使用 HTTPS，A 的服务配置放行实际前端来源。
 
-双端共用 `.env` 中的 `VITE_API_BASE_URL`、`VITE_STUDENT_ORIGIN` 和 `VITE_MANAGER_ORIGIN`。端口分别由 `.env.student`、`.env.manager` 中的 `APP_PORT` 指定，可用同名的 `.local` 配置覆盖。Vite 会将 `VITE_*` 写入客户端产物，变量只存公开地址。
+`.env` 配置 `VITE_API_BASE_URL`、`VITE_STUDENT_ORIGIN` 和 `VITE_MANAGER_ORIGIN`，`.env.student` 和 `.env.manager` 分别配置 `APP_PORT`，可用同名的 `.local` 文件覆盖。客户端变量只存公开地址。
 
-## 当前行为
+## 联调基线
 
-登录用后端返回的身份判定工作端，刷新时通过 `/auth/me` 重新确认，退出时请求服务器撤销。访问另一端时会在目标端重新登录。前端不将访问令牌附在跨站地址上。未通过认证的访问进入登录页。业务路由已设置入口，当前显示等候联调状态。双端构建均无 Mock 或自动回退数据。
+A 的接口以 `5e49ff3879aace2d9f779c3e758b8d8273ffea32` 的 `contracts/` 为准，实时业务前缀为 `/api/v1`。后端启动和本地演示账号见该提交的根 README。使用专用测试数据库，端口 8000，健康检查 `/api/v1/health`。学生端和经理端必须访问同一服务和数据库，才能按同一会话核对业务记录。
 
-视觉使用统一深蓝、蓝灰底色及可读的状态组件。学生端导航围绕工单和工作区，经理端围绕学员和证据。登录页底部业务流程是静态流程说明。真实运行状态由后续接入的服务端日志提供。
+- 学生端已接入账号登录、实训项目与会话、工单详情及领取、代码编辑及版本保存、差异、事件时间线、公开测试及会话评价。
+- 经理端已接入账号登录、真实驾驶舱、学员列表与会话详情、项目分配、会话工单、事件监管、质量及评价。
+- 当前测试、Agent 和评价的 UI 状态来自后端。异步测试执行结束时仍需核对实际测试结果，规则模式在界面如实标注。
+- 导师消息与求助、提交验收操作、详细工具轨迹、人工工单干预、雷达图及群体分析仍待接入。正式视频使用负责人冻结和 B 验收的版本。
 
-交接与接口状态见 `demo/C-00-阅读与职责回执.md` 和 `demo/C-05-接口状态与移交.md`。
-
-## 本轮自测
-
-- Windows、Node.js 22.11.0、npm 10.9.0。运行 npm install 与 npm run build，学生端和经理端各自生成独立生产产物。
-- Chrome 通过 Vite preview 打开两个产物。验证未认证访问受保护路由会跳到登录页、账号和密码必填、双端切换链接正确、认证请求发往统一服务、连接失败显示错误并留在登录页。
-- 在 375、768、1024、1440 和 1920 像素宽度下确认布局切换、登录卡片完整显示、无横向溢出。抽查 15 组实际文本和控件色对，全部达到对应的 WCAG AA 对比度阈值。
-- 实际登录页截图见 [学生端](../demo/screenshots/student-login.png) 和 [经理端](../demo/screenshots/manager-login.png)。当前检查为 C 前端自测。真实账号登入后的页面交互、数据一致性和完整演示待 A 联调及 B 验收。
+旧回执和演示脚本保存在 `demo/`。最新验证、接口矩阵和跨角色移交以 `docs/coordination/outbox/C/` 的本轮交互包为准。

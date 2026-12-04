@@ -1,0 +1,95 @@
+<script setup>
+import { ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+import { usePortal } from './portal.js'
+import { useRequest } from './useRequest.js'
+import { useTrainingSession } from './useTrainingSession.js'
+import { stateLabel } from './businessLabels.js'
+import LoadFeedback from './LoadFeedback.vue'
+import SessionPicker from './SessionPicker.vue'
+
+const { auth, portal } = usePortal()
+const { sessionId, sessionPath } = useTrainingSession()
+const manager = portal.role === 'manager'
+const ticketPath = (id, suffix = '') => '/tickets/' + encodeURIComponent(id) + suffix
+const { data, loading, error, load, reset } = useRequest(() => manager
+  ? auth.api('GET', '/manager/tickets', { params: { session_id: sessionId.value } })
+  : auth.api('GET', sessionPath('/tickets')))
+const detail = useRequest(id => auth.api('GET', ticketPath(id)))
+const detailId = ref('')
+const updating = ref('')
+const actionError = ref('')
+const message = ref('')
+
+watch(sessionId, id => {
+  reset()
+  detail.reset()
+  detailId.value = ''
+  actionError.value = ''
+  message.value = ''
+  if (id) load()
+}, { immediate: true })
+
+function open(id) {
+  detailId.value = id
+  detail.reset()
+  return detail.load(id)
+}
+
+async function claim(ticket) {
+  if (updating.value) return
+  const originalSession = sessionId.value
+  updating.value = ticket.id
+  actionError.value = ''
+  message.value = ''
+  try {
+    await auth.api('POST', ticketPath(ticket.id, '/claim'), { data: {} })
+    if (sessionId.value !== originalSession) return
+    message.value = '工单已领取。'
+    await load()
+    if (detailId.value === ticket.id) await open(ticket.id)
+  } catch (failure) {
+    if (sessionId.value === originalSession) actionError.value = failure.message
+  } finally {
+    updating.value = ''
+  }
+}
+</script>
+
+<template>
+  <SessionPicker />
+  <section v-if="sessionId" class="work-panel" aria-labelledby="tickets-title">
+    <div class="panel-heading">
+      <h2 id="tickets-title">会话工单</h2><button type="button" class="secondary" :disabled="loading" @click="load">刷新</button>
+    </div>
+    <LoadFeedback :loading="loading" :error="error" @retry="load" />
+    <p v-if="actionError" class="notice error" role="alert">{{ actionError }}</p>
+    <p v-else-if="message" class="notice" role="status">{{ message }}</p>
+    <p v-if="data?.tickets.length === 0">暂无工单。实训启动后可刷新查看派单结果。</p>
+    <ul v-else-if="data" class="business-list">
+      <li v-for="ticket in data.tickets" :key="ticket.id">
+        <strong>{{ ticket.code }} · {{ ticket.title }}</strong>
+        <p>{{ ticket.priority }} · {{ !manager && ticket.status === 'pending' ? '待领取' : stateLabel(ticket.status) }}</p>
+        <div class="action-row">
+          <button type="button" class="secondary" @click="open(ticket.id)">查看 {{ ticket.code }} 详情</button>
+          <button v-if="!manager && ['pending', 'rework'].includes(ticket.status)" type="button" class="secondary"
+            :disabled="Boolean(updating)" @click="claim(ticket)">{{ updating === ticket.id ? '正在领取…' : '领取工单' }}</button>
+          <RouterLink v-if="!manager && ticket.status === 'in_progress'" :to="{ path: '/workspace', query: { session: sessionId } }">进入工作区</RouterLink>
+        </div>
+      </li>
+    </ul>
+    <section v-if="detailId" class="ticket-detail" aria-labelledby="ticket-detail-title">
+      <h2 id="ticket-detail-title">工单详情</h2>
+      <LoadFeedback :loading="detail.loading.value" :error="detail.error.value" @retry="open(detailId)" />
+      <div v-if="detail.data.value?.ticket">
+        <strong>{{ detail.data.value.ticket.title }}</strong>
+        <p class="preserve-lines">{{ detail.data.value.ticket.description }}</p>
+        <ul v-if="detail.data.value.ticket.acceptance_criteria?.length">
+          <li v-for="(criterion, index) in detail.data.value.ticket.acceptance_criteria" :key="index">{{ criterion }}</li>
+        </ul>
+        <p v-if="detail.data.value.ticket.parent_ticket_id">父工单 {{ detail.data.value.ticket.parent_ticket_id }}</p>
+        <p v-if="detail.data.value.ticket.source_event_id">来源事件 {{ detail.data.value.ticket.source_event_id }}</p>
+      </div>
+    </section>
+  </section>
+</template>

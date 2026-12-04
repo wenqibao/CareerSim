@@ -20,7 +20,7 @@ async function exit() {
     <aside class="workspace-sidebar">
       <RouterLink class="brand" to="/"><span class="brand-mark" aria-hidden="true">职</span><span>职境智训 <small>{{ portal.name }}</small></span></RouterLink>
       <nav aria-label="工作端导航">
-        <RouterLink v-for="page in portal.pages" :key="page.path" :to="page.path">{{ page.title }}</RouterLink>
+        <RouterLink v-for="page in portal.pages" :key="page.path" :to="{ path: page.path, query: { session: route.query.session } }">{{ page.title }}</RouterLink>
       </nav>
     </aside>
     <div class="workspace-main">

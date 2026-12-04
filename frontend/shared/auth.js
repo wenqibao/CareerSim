@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { ApiError, currentUser, logIn, logOut } from './api.js'
+import { ApiError, currentUser, logIn, logOut, request } from './api.js'
 
 function recognizedUser(user) {
   return user && ['student', 'manager'].includes(user.role)
@@ -119,6 +119,17 @@ export function createAuthStore(role) {
       }
     }
 
-    return { user, notice, signedIn, restore, login, logout }
+    async function api(method, path, options = {}) {
+      const token = active.value?.token
+      if (!token) throw new ApiError('unauthorized', '请先登录。')
+      try {
+        return await request(method, path, { ...options, token })
+      } catch (error) {
+        if (error.kind === 'unauthorized' && active.value?.token === token) expire()
+        throw error
+      }
+    }
+
+    return { user, notice, signedIn, restore, login, logout, api }
   })
 }
