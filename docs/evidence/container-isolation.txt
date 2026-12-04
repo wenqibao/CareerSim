@@ -1,0 +1,21 @@
+# G22 容器隔离探针
+time: 2026-12-04T10:52:55.702Z
+configured_mode: permission
+image: node:24-alpine
+platform: win32 / node v24.21.0
+
+## 状态：BLOCKED（隔离后端不可用）
+reason: spawnSync docker EPERM
+
+A 侧已实现容器后端（backend/src/testing/isolation.mjs）：
+  docker run --rm --network none --read-only --user 65534:65534 \
+    --memory 256m --memory-swap 256m --cpus 1 --pids-limit 64 \
+    --cap-drop ALL --security-opt no-new-privileges -v <run>:/run:ro -v <tmp>:/tmp:rw
+
+fail-closed 已验证：设置 ISOLATION_MODE=container 时，隐藏用例执行直接抛
+  ISOLATION_UNAVAILABLE（HTTP 202 的 job 失败，不降级为无隔离执行）。
+
+解除阻断所需（负责人，需管理员权限 / 网络）：
+  1) 安装 Docker Desktop 并启动（WSL2 后端）；
+  2) docker pull node:24-alpine；
+  3) 重新运行本探针，期望 4 项探针全部通过。

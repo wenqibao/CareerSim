@@ -64,6 +64,10 @@ export const config = {
     maxSteps: num('AGENT_MAX_STEPS', 12),
     runTimeoutMs: num('AGENT_RUN_TIMEOUT_MS', 60000),
   },
+  isolation: {
+    mode: env('ISOLATION_MODE', 'permission'),
+    image: env('ISOLATION_IMAGE', 'node:24-alpine'),
+  },
   testing: {
     timeoutMs: num('TEST_TIMEOUT_MS', 20000),
     maxOutputBytes: num('TEST_MAX_OUTPUT_BYTES', 16384),

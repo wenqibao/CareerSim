@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { config } from '../config.mjs';
 import { newId, nowIso, truncate } from '../core/util.mjs';
+import { resolveMode, runInContainer } from './isolation.mjs';
 import { all, get, run, tx } from '../db/index.mjs';
 import { snapshotWorkspace, materializeFiles, safeRelativePath } from '../services/files.mjs';
 import { submissionSnapshot, attachTestRun } from '../services/submissions.mjs';
@@ -192,11 +193,20 @@ export async function runInjectedHiddenTest({
   timeoutMs = config.testing.timeoutMs,
   outFile,
 }) {
+  // 隔离后端：container 模式要求 Docker；不可用时抛 ISOLATION_UNAVAILABLE（fail-closed）
+  const isolation = resolveMode(config);
   const srcDir = path.join(config.runsDir, '.hidden-src');
   fs.mkdirSync(srcDir, { recursive: true });
   const file = path.join(srcDir, `${newId('hid')}.mjs`);
   fs.writeFileSync(file, code, 'utf8');
   try {
+    if (isolation.backend === 'docker') {
+      const result = await runInContainer({ image: config.isolation.image, runDir, tmpDir, codeFile: file, timeoutMs });
+      if (result.stdout) fs.writeFileSync(outFile, result.stdout, 'utf8');
+      if (result.spawnError) throw result.spawnError;
+      if (result.code !== 0 && !result.stdout) fs.writeFileSync(outFile, result.stderr ?? '', 'utf8');
+      return result;
+    }
     return await runNodeTestFile({ runDir, wsDir, tmpDir, codeFile: file, timeoutMs, outFile });
   } finally {
     try {

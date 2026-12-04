@@ -2,6 +2,7 @@
 import { config } from '../config.mjs';
 import { all } from '../db/index.mjs';
 import { agentList } from '../agents/registry.mjs';
+import { detectDocker } from '../testing/isolation.mjs';
 
 export const metaRoutes = [
   {
@@ -19,6 +20,7 @@ export const metaRoutes = [
         db_ready: true,
         users,
         model_mode: config.llm.mode,
+        isolation_mode: config.isolation.mode,
       });
     },
   },
@@ -41,6 +43,7 @@ export const metaRoutes = [
     auth: true,
     status: 200,
     async handler(ctx) {
+      const docker = detectDocker();
       return ctx.ok({
         api_prefix: config.apiPrefix,
         api_version: 'v1',
@@ -49,6 +52,8 @@ export const metaRoutes = [
         scenario_key: config.scenarioKey,
         test_timeout_ms: config.testing.timeoutMs,
         agent_max_steps: config.agent.maxSteps,
+        isolation_mode: config.isolation.mode,
+        isolation_ready: config.isolation.mode === 'container' ? docker.available : true,
       });
     },
   },

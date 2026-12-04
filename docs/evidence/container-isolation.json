@@ -1,0 +1,8 @@
+{
+  "status": "BLOCKED",
+  "generated_at": "2026-12-04T10:52:55.733Z",
+  "mode": "permission",
+  "image": "node:24-alpine",
+  "node": "v24.21.0",
+  "platform": "win32"
+}
