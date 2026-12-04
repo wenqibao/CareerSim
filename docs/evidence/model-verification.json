@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-04T08:15:10.603Z",
+  "generated_at": "2026-12-04T08:22:15.282Z",
   "model_mode": "model",
   "base_url": "https://api.deepseek.com",
   "model": "deepseek-chat",
   "node": "v24.21.0",
-  "session_id": "ses_7h0w9c3a",
+  "session_id": "ses_u5flbxy3",
   "agents": {
     "pm": {
       "runs": 4,
@@ -47,8 +47,8 @@
             }
           ],
           "tool_count": 4,
-          "started_at": "2026-12-04T08:14:02.791Z",
-          "finished_at": "2026-12-04T08:14:09.072Z"
+          "started_at": "2026-12-04T08:21:08.414Z",
+          "finished_at": "2026-12-04T08:21:13.602Z"
         },
         {
           "agent": "pm",
@@ -79,21 +79,26 @@
               "error": null
             },
             {
+              "name": "update_ticket",
+              "ok": true,
+              "error": null
+            },
+            {
               "name": "send_notification",
               "ok": true,
               "error": null
             }
           ],
-          "tool_count": 5,
-          "started_at": "2026-12-04T08:14:16.838Z",
-          "finished_at": "2026-12-04T08:14:23.892Z"
+          "tool_count": 6,
+          "started_at": "2026-12-04T08:21:22.225Z",
+          "finished_at": "2026-12-04T08:21:29.908Z"
         },
         {
           "agent": "pm",
           "trigger_type": "REQUIREMENT_CHANGED",
           "mode": "model",
           "status": "succeeded",
-          "steps": 5,
+          "steps": 4,
           "error": null,
           "tool_calls": [
             {
@@ -112,7 +117,7 @@
               "error": null
             },
             {
-              "name": "create_rework_ticket",
+              "name": "update_ticket",
               "ok": true,
               "error": null
             },
@@ -123,15 +128,15 @@
             }
           ],
           "tool_count": 5,
-          "started_at": "2026-12-04T08:14:48.319Z",
-          "finished_at": "2026-12-04T08:14:56.468Z"
+          "started_at": "2026-12-04T08:21:54.677Z",
+          "finished_at": "2026-12-04T08:22:01.416Z"
         },
         {
           "agent": "pm",
           "trigger_type": "PROFILE_UPDATED",
           "mode": "model",
           "status": "succeeded",
-          "steps": 5,
+          "steps": 6,
           "error": null,
           "tool_calls": [
             {
@@ -150,7 +155,12 @@
               "error": null
             },
             {
-              "name": "update_ticket",
+              "name": "assign_ticket",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "send_notification",
               "ok": true,
               "error": null
             },
@@ -168,16 +178,11 @@
               "name": "send_notification",
               "ok": true,
               "error": null
-            },
-            {
-              "name": "recommend_next_task",
-              "ok": true,
-              "error": null
             }
           ],
           "tool_count": 8,
-          "started_at": "2026-12-04T08:15:01.690Z",
-          "finished_at": "2026-12-04T08:15:10.593Z"
+          "started_at": "2026-12-04T08:22:06.934Z",
+          "finished_at": "2026-12-04T08:22:15.273Z"
         }
       ]
     },
@@ -235,8 +240,8 @@
             }
           ],
           "tool_count": 7,
-          "started_at": "2026-12-04T08:14:09.120Z",
-          "finished_at": "2026-12-04T08:14:16.826Z"
+          "started_at": "2026-12-04T08:21:13.650Z",
+          "finished_at": "2026-12-04T08:21:22.214Z"
         },
         {
           "agent": "qa",
@@ -273,8 +278,8 @@
             }
           ],
           "tool_count": 5,
-          "started_at": "2026-12-04T08:14:23.898Z",
-          "finished_at": "2026-12-04T08:14:31.615Z"
+          "started_at": "2026-12-04T08:21:29.914Z",
+          "finished_at": "2026-12-04T08:21:36.937Z"
         }
       ]
     },
@@ -321,8 +326,8 @@
             }
           ],
           "tool_count": 5,
-          "started_at": "2026-12-04T08:14:31.640Z",
-          "finished_at": "2026-12-04T08:14:39.686Z"
+          "started_at": "2026-12-04T08:21:36.962Z",
+          "finished_at": "2026-12-04T08:21:45.871Z"
         }
       ]
     },
@@ -369,8 +374,8 @@
             }
           ],
           "tool_count": 5,
-          "started_at": "2026-12-04T08:14:39.858Z",
-          "finished_at": "2026-12-04T08:14:48.313Z"
+          "started_at": "2026-12-04T08:21:46.066Z",
+          "finished_at": "2026-12-04T08:21:54.672Z"
         }
       ]
     },
@@ -422,8 +427,8 @@
             }
           ],
           "tool_count": 6,
-          "started_at": "2026-12-04T08:14:56.481Z",
-          "finished_at": "2026-12-04T08:15:01.683Z"
+          "started_at": "2026-12-04T08:22:01.443Z",
+          "finished_at": "2026-12-04T08:22:06.927Z"
         }
       ]
     }
@@ -432,17 +437,17 @@
     {
       "code": "BUG-001",
       "status": "pending",
-      "source_event_id": "evt_t4rc2nn0"
+      "source_event_id": "evt_r7hyoso1"
     },
     {
       "code": "CHG-001",
       "status": "pending",
-      "source_event_id": "evt_b77075b4"
+      "source_event_id": "evt_48hnr6if"
     },
     {
       "code": "DEV-001",
       "status": "rework",
-      "source_event_id": "evt_2zdj2w7i"
+      "source_event_id": "evt_nosf8n9g"
     }
   ],
   "checks": {
