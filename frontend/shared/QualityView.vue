@@ -1,19 +1,22 @@
 <script setup>
-import { onScopeDispose, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { usePortal } from './portal.js'
 import { useTrainingSession } from './useTrainingSession.js'
 import { useRequest } from './useRequest.js'
-import { dateLabel } from './businessLabels.js'
+import { dateLabel, stateLabel } from './businessLabels.js'
 import LoadFeedback from './LoadFeedback.vue'
 import SessionPicker from './SessionPicker.vue'
 
 const { auth, portal } = usePortal()
 const manager = portal.role === 'manager'
+const route = useRoute()
 const { sessionId, sessionPath } = useTrainingSession()
 const { data, loading, error, load, reset } = useRequest(() => manager
   ? auth.api('GET', '/manager/test-runs', { params: { session_id: sessionId.value } })
   : auth.api('GET', sessionPath('/test-runs')))
 const submissions = useRequest(() => auth.api('GET', sessionPath('/submissions')))
+const tickets = useRequest(() => auth.api('GET', sessionPath('/tickets')))
 const detail = useRequest(id => auth.api('GET', '/test-runs/' + encodeURIComponent(id)))
 const detailId = ref('')
 const starting = ref(false)
@@ -21,9 +24,21 @@ const polling = ref(false)
 const coolingDown = ref(false)
 const jobId = ref('')
 const jobState = ref('')
+const jobKind = ref('')
 const actionError = ref('')
+const ticketId = ref('')
+const summary = ref('')
+const eligibleTickets = computed(() => (tickets.data.value?.tickets ?? []).filter(ticket =>
+  ticket.status === 'in_progress' && (!ticket.assignee_id || ticket.assignee_id === auth.user?.id),
+))
+const busy = computed(() => starting.value || polling.value || ['queued', 'running'].includes(jobState.value))
+const canSubmit = computed(() => !busy.value
+  && !tickets.loading.value && !tickets.error.value
+  && eligibleTickets.value.some(ticket => ticket.id === ticketId.value)
+  && summary.value.trim().length >= 4)
 const testStates = {
   passed: '通过', failed: '失败', timeout: '超时', infra_error: '基础设施错误',
+  pass: '通过', fail: '失败', skip: '已跳过',
   queued: '排队中', running: '运行中', succeeded: '执行结束',
 }
 let sequence = 0
@@ -45,14 +60,19 @@ watch(sessionId, id => {
   reset()
   detail.reset()
   submissions.reset()
+  tickets.reset()
   detailId.value = ''
   jobId.value = ''
   jobState.value = ''
+  jobKind.value = ''
   actionError.value = ''
   starting.value = false
   polling.value = false
+  ticketId.value = typeof route.query.ticket === 'string' ? route.query.ticket : ''
+  summary.value = ''
   clearCooldown()
   if (id) { load(); submissions.load() }
+  if (id && !manager) tickets.load()
 }, { immediate: true })
 onScopeDispose(() => { sequence += 1; clearCooldown() })
 
@@ -69,13 +89,11 @@ async function observeJob(id, version) {
       const { job } = await auth.api('GET', '/jobs/' + encodeURIComponent(id))
       if (version !== sequence) return
       jobState.value = job.status
-      if (job.status === 'failed') {
-        actionError.value = '公开测试任务执行失败，请联系实训管理员。'
-        await load()
-        return
-      }
-      if (job.status === 'succeeded') {
-        await load()
+      if (['failed', 'succeeded'].includes(job.status)) {
+        if (job.status === 'failed') actionError.value = '任务执行失败。请查看测试与提交记录。'
+        const refreshes = [load()]
+        if (jobKind.value === 'submission') refreshes.push(submissions.load(), tickets.load())
+        await Promise.all(refreshes)
         if (version === sequence && job.result?.run_id) await inspect(job.result.run_id)
         return
       }
@@ -89,19 +107,25 @@ async function observeJob(id, version) {
   }
 }
 
-async function publicTest() {
-  if (starting.value || polling.value || coolingDown.value || !sessionId.value) return
+async function startJob(kind, path, payload) {
+  if (busy.value || !sessionId.value) return
   const version = ++sequence
   starting.value = true
   actionError.value = ''
   jobId.value = ''
   jobState.value = ''
+  jobKind.value = kind
   try {
-    const result = await auth.api('POST', sessionPath('/test-runs'), { data: { suite: 'public' } })
+    const result = await auth.api('POST', sessionPath(path), { data: payload })
     if (version !== sequence) return
-    startCooldown()
+    if (kind === 'public') startCooldown()
     jobId.value = result.job_id
-    jobState.value = result.status
+    jobState.value = result.status ?? 'queued'
+    if (kind === 'submission') {
+      ticketId.value = ''
+      summary.value = ''
+      submissions.load()
+    }
     starting.value = false
     await observeJob(jobId.value, version)
   } catch (failure) {
@@ -111,10 +135,22 @@ async function publicTest() {
       actionError.value = '测试运行过于频繁，请稍后再试。'
     } else {
       actionError.value = failure.message
+      if (kind === 'submission') tickets.load()
     }
   } finally {
     if (version === sequence) starting.value = false
   }
+}
+
+function publicTest() {
+  if (!coolingDown.value) return startJob('public', '/test-runs', { suite: 'public' })
+}
+
+function submitSnapshot() {
+  if (canSubmit.value) return startJob('submission', '/submissions', {
+    ticket_id: ticketId.value,
+    summary: summary.value.trim(),
+  })
 }
 
 function resume() {
@@ -125,15 +161,35 @@ function resume() {
 
 <template>
   <SessionPicker />
+  <section v-if="sessionId && !manager" class="work-panel" aria-labelledby="submit-title">
+    <div class="panel-heading">
+      <h2 id="submit-title">提交代码验收</h2>
+      <button class="secondary" type="button" :disabled="tickets.loading.value" @click="tickets.load">刷新可提交工单</button>
+    </div>
+    <LoadFeedback :loading="tickets.loading.value" :error="tickets.error.value" @retry="tickets.load" />
+    <p v-if="tickets.data.value && eligibleTickets.length === 0">暂无可提交工单。请先在工单中心领取或开始返工。</p>
+    <form v-if="eligibleTickets.length" class="assignment-form" @submit.prevent="submitSnapshot">
+      <p>验收使用已保存的工作区快照。提交前请保存代码。</p>
+      <label for="snapshot-ticket">验收工单</label>
+      <select id="snapshot-ticket" v-model="ticketId" required :disabled="busy">
+        <option value="">选择进行中的工单</option>
+        <option v-for="ticket in eligibleTickets" :key="ticket.id" :value="ticket.id">{{ ticket.code }} · {{ ticket.title }}</option>
+      </select>
+      <label for="snapshot-summary">提交说明（4–500 字符）</label>
+      <textarea id="snapshot-summary" v-model="summary" rows="3" required maxlength="500" :disabled="busy"></textarea>
+      <button type="submit" :disabled="!canSubmit">提交验收</button>
+    </form>
+    <RouterLink :to="{ path: '/tickets', query: { session: sessionId } }">查看工单和返工进度</RouterLink>
+  </section>
   <section v-if="sessionId" class="work-panel">
     <div class="panel-heading">
       <h2>会话测试记录</h2>
       <div class="action-row">
-        <button v-if="!manager" class="secondary" type="button" :disabled="starting || polling || coolingDown || ['queued','running'].includes(jobState)" @click="publicTest">{{ coolingDown && !polling ? '冷却中…' : '运行公开测试' }}</button>
+        <button v-if="!manager" class="secondary" type="button" :disabled="busy || coolingDown" @click="publicTest">{{ coolingDown && !polling ? '冷却中…' : '运行公开测试' }}</button>
         <button class="secondary" type="button" :disabled="loading" @click="load">刷新记录</button>
       </div>
     </div>
-    <p v-if="starting || jobState" role="status">异步任务 {{ starting ? '正在提交' : (testStates[jobState] ?? jobState) }}</p>
+    <p v-if="starting || jobState" role="status">{{ jobKind === 'submission' ? '提交验收' : '公开测试' }}任务 · {{ starting ? '正在提交' : (testStates[jobState] ?? jobState) }}</p>
     <p v-if="actionError" class="notice error" role="alert">{{ actionError }}</p>
     <button v-if="jobId && !polling && !['succeeded','failed'].includes(jobState)" class="secondary" type="button" @click="resume">继续查询任务</button>
     <LoadFeedback :loading="loading" :error="error" @retry="load" />
@@ -173,10 +229,11 @@ function resume() {
     <ul v-else-if="submissions.data.value" class="business-list">
       <li v-for="entry in submissions.data.value.submissions" :key="entry.id">
         <strong>{{ entry.summary }}</strong>
-        <p>{{ entry.id }} · {{ dateLabel(entry.created_at) }} · {{ entry.status }} · 第 {{ entry.attempt }} 次提交</p>
+        <p>{{ entry.id }} · {{ dateLabel(entry.created_at) }} · {{ stateLabel(entry.status) }} · 第 {{ entry.attempt }} 次提交</p>
         <p>工作区版本 {{ entry.workspace_version }}</p>
         <button v-if="entry.test_run_id" type="button" class="secondary" @click="inspect(entry.test_run_id)">查看关联测试</button>
       </li>
     </ul>
+    <RouterLink :to="{ path: manager ? '/skills' : '/growth', query: { session: sessionId } }">查看同会话能力报告</RouterLink>
   </section>
 </template>

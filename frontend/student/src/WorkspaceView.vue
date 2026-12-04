@@ -126,6 +126,7 @@ function resolveConflict(keepDraft) {
         </li>
       </ul>
       <RouterLink :to="{ path: '/tickets', query: { session: sessionId } }">查看同会话工单</RouterLink>
+      <RouterLink v-if="!dirty && !savePending" :to="{ path: '/quality', query: { session: sessionId } }">前往提交验收</RouterLink>
     </section>
     <section class="work-panel editor-space" aria-labelledby="editor-heading">
       <h2 id="editor-heading">代码工作区</h2>

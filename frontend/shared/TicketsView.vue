@@ -77,12 +77,13 @@ async function claim(ticket) {
     <ul v-else-if="data" class="business-list">
       <li v-for="ticket in data.tickets" :key="ticket.id">
         <strong>{{ ticket.code }} · {{ ticket.title }}</strong>
-        <p>{{ ticket.priority }} · {{ !manager && ticket.status === 'pending' ? '待领取' : stateLabel(ticket.status) }}</p>
+        <p>{{ ticket.priority }} · {{ !manager && ticket.status === 'pending' ? '待领取' : stateLabel(ticket.status) }}<template v-if="ticket.type === 'bug'"> · 缺陷修复</template><template v-else-if="ticket.type === 'change'"> · 需求变更</template></p>
         <div class="action-row">
           <button type="button" class="secondary" @click="open(ticket.id)">查看 {{ ticket.code }} 详情</button>
           <button v-if="!manager && ['pending', 'rework'].includes(ticket.status)" type="button" class="secondary"
             :disabled="Boolean(updating)" @click="claim(ticket)">{{ updating === ticket.id ? '正在领取…' : '领取工单' }}</button>
           <RouterLink v-if="!manager && ticket.status === 'in_progress'" :to="{ path: '/workspace', query: { session: sessionId } }">进入工作区</RouterLink>
+          <RouterLink v-if="!manager && ticket.status === 'in_progress'" :to="{ path: '/quality', query: { session: sessionId, ticket: ticket.id } }">提交该工单验收</RouterLink>
         </div>
       </li>
     </ul>
@@ -96,6 +97,7 @@ async function claim(ticket) {
           <li v-for="(criterion, index) in detail.data.value.ticket.acceptance_criteria" :key="index">{{ criterion }}</li>
         </ul>
         <p v-if="detail.data.value.ticket.parent_ticket_id">父工单 {{ detail.data.value.ticket.parent_ticket_id }}</p>
+        <p v-if="detail.data.value.ticket.requirement_id">关联需求 {{ detail.data.value.ticket.requirement_id }}</p>
         <p v-if="detail.data.value.ticket.source_event_id">来源事件 {{ detail.data.value.ticket.source_event_id }}</p>
         <TicketIntervention v-if="manager" :key="detail.data.value.ticket.id" :ticket="detail.data.value.ticket"
           @saved="showIntervention" />
