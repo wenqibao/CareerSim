@@ -85,6 +85,22 @@ export function registerAllHandlers() {
       payload.submission_id,
     );
     if (!runRow) return;
+    // 让 202 任务的结果可被前端直接消费（与合同"job.result 含资源 ID"一致）
+    if (event.job_id) {
+      run(
+        "UPDATE jobs SET result = ?, updated_at = ? WHERE id = ? AND status = 'running'",
+        toJson({
+          submission_id: payload.submission_id,
+          run_id: runRow.id,
+          status: runRow.status,
+          total: runRow.total,
+          passed: runRow.passed,
+          failed: runRow.failed,
+        }),
+        nowIso(),
+        event.job_id,
+      );
+    }
     if (runRow.status === 'failed') {
       emitEvent({
         type: 'TEST_FAILED',

@@ -10,11 +10,12 @@
 | A-ISS-003 | A | A / 负责人 | 1.1.0 | 本机 | 审视 `src/testing/executor.mjs` 执行方式 | 容器级隔离或等效受限沙箱 | 使用 Node 权限模型，未限制网络系统调用 | `docs/A_TECH_DECISION.md` D-02 | P1 | 引入网络型场景前升级为容器或独立沙箱；演示场景当前无网络调用 | OPEN |
 | A-ISS-004 | A | A | 1.1.0 | 本机 | 进程崩溃时存在 `processing` 事件 | 重启后事件可恢复 | 已实现启动时将 `processing` 回置 `pending` 并重新调度 | `events.mjs startDispatcher` | P2 | 需 B 通过人为 kill 进程验证恢复行为 | OPEN |
 | A-ISS-005 | A | A | 1.1.0 | 本机 | 学员未领单直接 `POST /sessions/{id}/submissions` | 提交被拒绝并给出状态说明 | 返回 409 `TICKET_STATE_INVALID` | 接口实现 | P3 | 属设计约束；前端应在未领单时禁用提交按钮 | OPEN |
-| A-ISS-006 | A | A | 1.1.0 | 本机 | 经理 `PATCH /manager/tickets/{id}` 传入其他学员 `assignee_id` | 应校验该学员属于会话 | 已修复：非本会话学员返回 422 `ASSIGNEE_NOT_IN_SESSION`，合法指派仍 200 | e2e 断言"经理不得把工单指派给会话外学员（422）" | P2 | 已修复，待 B 独立复测 | FIXED |
+| A-ISS-006 | A / B（独立复现） | A | 1.1.0 | 本机 | 经理 `PATCH /manager/tickets/{id}` 传入其他学员 `assignee_id` | 应校验该学员属于会话 | 已修复：非本会话学员返回 422 `ASSIGNEE_NOT_IN_SESSION`，合法指派仍 200，原学员主流程不被阻断；B 在 `5e49ff3` 复现为 P1（跨会话改派后原学员提交 403），修复提交 `ab0b239` | `docs/evidence/repro-a-iss-006.txt`（8/8）、e2e 断言 | **P1**（B 复核提升） | 已修复，待 B 独立复测 | FIXED |
 | A-ISS-007 | A | B | 1.1.0 | 本机 | 以不同自测次数复算 `test_validation` 维度 | 评分规则需评审确认合理性 | 规则按文档执行，但权重与公式未经职业专家验证 | `docs/EVALUATION_RULES.md` | P2 | 由 B/负责人评审公式；如调整需升 `rules` 版本并同步合同 | OPEN |
 | A-ISS-008 | A | C | 1.1.0 | 本机 | 前端读取 `GET /sessions/{id}/events` | 事件按发生顺序展示 | 后端按 `created_at` 升序返回 | 契约 | P3 | C 端需同时展示事件状态与失败原因，不得只画成功态 | OPEN |
 | A-ISS-009 | A | A / B | 1.1.0 | 本机 | 审视隔离运行目录结构 | 学员代码完全不可达隐藏用例 | 隐藏用例注入同一运行目录的 `__hidden__/`，Node 权限模型按目录授权，理论上学员代码可在导入期读取该目录 | `src/testing/executor.mjs` | P2 | 现有缓解：学员代码无返回值通道（`output_excerpt` 对学员置空、用例名脱敏）；后续计划把隐藏用例移到独立目录并拆分读权限，需 B 用真实逃逸尝试验证 | OPEN |
 | A-ISS-011 | A | 负责人 / B | 1.1.0 | 本机 | 新建会话后（未做任何提交）调用 `GET /sessions/{id}/evaluation` | 无证据维度应为「未评估」 | 「需求理解」按公式返回 `0`（`evaluated: true`，证据为未完成的工单编号） | `docs/evidence/api-samples.json` 的 `evaluation` 样本 | P3 | 建议加"无任何工单关闭且无提交 → null"的判定，但属评分规则口径变更，需负责人批准并升 `rules` 版本；本轮不改，交 B 评审 | OPEN |
+| A-ISS-012 | A | A | 1.1.0 | 本机 | 学员提交后轮询 `GET /jobs/{id}` | `data.job.result` 应含 `run_id` 与统计（与 `docs/FRONTEND_INTEGRATION_NOTES.md` 一致） | 修复前 `result` 为 `{}`，前端拿不到本次测试运行 ID | `docs/evidence/repro-a-iss-006.txt` 步骤 3 的 job 输出、e2e 断言"提交任务的 job.result 含 run_id 与统计" | P3 | 已在 `CODE_SUBMITTED` 处理器回写 `submission_id/run_id/status/total/passed/failed`；无接口字段变更 | FIXED |
 
 ## 跨角色（C → A）
 

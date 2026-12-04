@@ -193,6 +193,11 @@ const claimDev1 = await claim(sessionId, studentToken, dev1.id);
 check('领取 DEV-001 后进入进行中', claimDev1.status === 'in_progress', claimDev1.status);
 const round1 = await submit(sessionId, studentToken, dev1.id, '提交当前工作区状态，验证验收流程与基线用例的失败情况。');
 check('提交返回真实测试结果', round1.job.status === 'succeeded', round1.job);
+check(
+  '提交任务的 job.result 含 run_id 与统计',
+  Boolean(round1.job.result?.run_id) && typeof round1.job.result?.failed === 'number',
+  round1.job.result,
+);
 tickets = await ticketsOf(sessionId, studentToken);
 const dev1After = tickets.find((t) => t.code === 'DEV-001');
 check('初始代码验收失败（DEV-001 转返工）', dev1After.status === 'rework', dev1After.status);

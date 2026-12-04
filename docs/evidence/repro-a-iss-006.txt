@@ -1,0 +1,29 @@
+# A-ISS-006 定向复现（修复后）
+base_url: http://127.0.0.1:7457/api/v1
+node: v24.21.0
+generated_at: 2026-12-04T04:49:33.784Z
+
+student01=usr_d2q3b2h2  student02=usr_r4zy7fbi  manager=usr_2uph4q74
+session=ses_65b9fuar
+DEV-001=tkt_sw8s535b assignee=usr_d2q3b2h2 status=pending
+
+## 步骤1：跨会话改派
+status=422 code=ASSIGNEE_NOT_IN_SESSION details={"session_student_id":"usr_d2q3b2h2","provided_assignee_id":"usr_r4zy7fbi"}
+PASS  跨会话改派被拒绝（期望 422）
+PASS  错误码为 ASSIGNEE_NOT_IN_SESSION
+PASS  被拒后工单负责人未被改写
+
+## 步骤2：同会话指派
+status=200 code=0
+PASS  同会话合法指派成功（期望 200）
+PASS  合法指派后负责人为 student01
+PASS  student01 可正常领取工单
+PASS  student01 提交不再 403（期望 202）
+
+## 步骤3：提交与验收链
+job={"status":"succeeded","result":{"submission_id":"sub_k337kv3p","run_id":"trn_p5p30vrq","status":"failed","total":6,"passed":3,"failed":3}}
+DEV-001 status after submit=rework
+bug tickets=BUG-001:pending
+PASS  提交后产生真实测试结果并进入返工链
+
+# 结果：8/8 通过
