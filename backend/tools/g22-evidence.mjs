@@ -95,6 +95,7 @@ catch (e) { console.log(JSON.stringify({ refused: true, code: e.code, message: S
 }
 
 const probe = readJson('container-isolation.json');
+const e2ePermission = readJson('e2e-permission.json');
 const e2eContainer = readJson('e2e-container.json');
 const commit = gitHead();
 const docker = await dockerState();
@@ -123,6 +124,7 @@ const checks = {
   e2e_bound_to_head: isAncestor(e2eContainer?.isolation?.commit) && isolationCodeUnchangedSince(e2eContainer?.isolation?.commit),
   e2e_fresh: e2eAge <= maxAgeHours,
   fail_closed_refuses: failClosed?.refused === true && failClosed?.code === 'ISOLATION_UNAVAILABLE',
+  permission_mode_evidence: e2ePermission?.isolation?.mode === 'permission' && e2ePermission?.failed === 0 && (e2ePermission?.total ?? 0) > 0,
 };
 
 const failedChecks = Object.entries(checks)
@@ -156,6 +158,7 @@ const payload = {
   checks,
   probe,
   e2e_container: e2eContainer,
+  e2e_permission: e2ePermission,
   fail_closed: failClosed,
 };
 
@@ -178,6 +181,7 @@ lines.push('## 容器探针（每项原始退出码）');
 for (const p of probe?.probes ?? []) lines.push(`${p.pass ? 'PASS' : 'FAIL'}  ${p.name} exit=${p.exit_code} oom=${p.oom_evidence}`);
 lines.push('');
 lines.push(`## 容器内端到端：${e2eContainer?.passed ?? 'n/a'}/${e2eContainer?.total ?? 'n/a'}（mode=${e2eContainer?.isolation?.mode ?? 'n/a'}）`);
+lines.push(`## 默认模式端到端：${e2ePermission?.passed ?? 'n/a'}/${e2ePermission?.total ?? 'n/a'}（mode=${e2ePermission?.isolation?.mode ?? 'n/a'}）`);
 lines.push('');
 lines.push(`## fail-closed：${failClosed?.refused ? 'REFUSED' : 'NOT_REFUSED'} ${failClosed?.code ?? ''}`);
 fs.writeFileSync(path.join(evidenceDir, 'g22.txt'), `${lines.join('\n')}\n`, 'utf8');

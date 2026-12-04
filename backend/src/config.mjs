@@ -65,7 +65,7 @@ export const config = {
     runTimeoutMs: num('AGENT_RUN_TIMEOUT_MS', 60000),
   },
   isolation: {
-    mode: env('ISOLATION_MODE', 'permission'),
+    mode: (env('ISOLATION_MODE', 'permission') || 'permission').trim().toLowerCase(),
     image: env('ISOLATION_IMAGE', 'node:24-alpine'),
   },
   testing: {
