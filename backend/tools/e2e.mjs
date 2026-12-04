@@ -218,6 +218,24 @@ const bug1 = tickets.find((t) => t.type === 'bug');
 check('QA 自动创建缺陷工单', Boolean(bug1), tickets.map((t) => `${t.code}:${t.status}`));
 check('缺陷工单关联父工单并置为 P0', bug1?.priority === 'P0' && bug1?.parent_ticket_id === dev1.id, bug1?.priority);
 const bugText = `${bug1?.title ?? ''}|${bug1?.description ?? ''}`;
+// 学生可见出口全量交叉比对：任何接口返回都不得包含隐藏用例名
+{
+  const { all: dbAll } = await import('../src/db/index.mjs');
+  const hiddenNames = dbAll(
+    `SELECT DISTINCT tr.case_name AS name FROM test_results tr JOIN test_runs r ON r.id = tr.run_id
+      WHERE r.session_id = ? AND tr.hidden = 1 AND tr.case_name IS NOT NULL`,
+    sessionId,
+  ).map((r) => r.name);
+  const detail = await api('GET', `/tickets/${bug1.id}`, { token: studentToken });
+  const msgs = await api('GET', `/sessions/${sessionId}/messages`, { token: studentToken });
+  const listAgain = await api('GET', `/sessions/${sessionId}/tickets`, { token: studentToken });
+  const visible = JSON.stringify({ detail: detail.body, msgs: msgs.body, list: listAgain.body });
+  const hits = hiddenNames.filter((n) => n && visible.includes(n));
+  check('学生可见出口零隐藏用例名（列表/详情/消息）', hiddenNames.length > 0 && hits.length === 0, {
+    hidden_total: hiddenNames.length,
+    leaked: hits,
+  });
+}
 check(
   '缺陷工单不泄露隐藏用例名称（学员可见字段）',
   !/[A-Z]\d+\s/.test(bugText) && !bugText.includes('连续切换城市') && !bugText.includes('hidden'),
@@ -399,6 +417,35 @@ check('退出后令牌立即失效（401）', afterLogout.status === 401, afterL
 
 // ---------------------------------------------------------------- 汇总
 const summaryToken = await login('manager01', 'Manager@123');
+// 受控失败调用：验证运行摘要能表达部分失败（B 要求 partial 断言）
+{
+  const { run: dbRun, get: dbGet } = await import('../src/db/index.mjs');
+  const runId = 'run_partial_selfcheck';
+  dbRun(
+    `INSERT INTO agent_runs (id, session_id, agent, trigger_type, mode, status, steps, started_at)
+     VALUES (?, ?, 'pm', 'SESSION_STARTED', 'rule', 'succeeded', 1, ?)`,
+    runId,
+    sessionId,
+    new Date().toISOString(),
+  );
+  dbRun(
+    `INSERT INTO tool_calls (id, run_id, session_id, agent, tool_name, args, ok, error, created_at)
+     VALUES (?, ?, ?, 'pm', 'assign_ticket', '{}', 0, 'not a student', ?)`,
+    'tc_partial_selfcheck',
+    runId,
+    sessionId,
+    new Date().toISOString(),
+  );
+  const freshManager = await login('manager01', 'Manager@123');
+  const res = await api('GET', '/agent-runs/' + runId, { token: freshManager });
+  const runPayload = res.data ? res.data.run : null;
+  check(
+    'agent run 暴露部分失败（partial / tool_error_count）',
+    runPayload?.partial === true && runPayload?.tool_error_count === 1,
+    { partial: runPayload?.partial ?? null, errors: runPayload?.tool_error_count ?? null, status: res.status },
+  );
+}
+
 const summary = {
   started_at: new Date(startedAt).toISOString(),
   duration_ms: Date.now() - startedAt,
@@ -435,6 +482,7 @@ const summary = {
 const evidenceDir = path.join(workspaceRoot, 'docs', 'evidence');
 fs.mkdirSync(evidenceDir, { recursive: true });
 fs.writeFileSync(path.join(evidenceDir, 'e2e-run.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8');
+
 
 process.stdout.write(`\n结果：${summary.passed}/${summary.total} 通过，失败 ${summary.failed}\n`);
 if (failures.length) {

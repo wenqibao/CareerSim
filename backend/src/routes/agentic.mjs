@@ -7,6 +7,7 @@ import { newId, nowIso, safeJsonParse } from '../core/util.mjs';
 import { emitEvent } from '../core/events.mjs';
 import { requireSession, recordAction, listActions } from '../services/sessions.mjs';
 import { agentList, getAgent } from '../agents/registry.mjs';
+import { redactHidden } from '../core/redaction.mjs';
 import { getAgentRun, mapAgentRun } from '../agents/runtime.mjs';
 import { createJob } from '../services/jobs.mjs';
 import { evaluateSession, buildReportSummary, latestReport, listReportsForStudent } from '../services/evaluation.mjs';
@@ -113,7 +114,8 @@ export const agenticRoutes = [
           agent: row.agent,
           agent_name: getAgent(row.agent)?.name ?? row.agent,
           role: row.role,
-          content: row.content,
+          // 学生视角统一脱敏：隐藏用例名不得出现在共享消息中
+          content: user.role === 'student' ? redactHidden(row.content, session.id) : row.content,
           meta: safeJsonParse(row.meta, {}),
           run_id: row.run_id,
           created_at: row.created_at,

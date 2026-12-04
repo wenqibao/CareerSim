@@ -5,6 +5,7 @@ import path from 'node:path';
 import { config } from '../config.mjs';
 import { all, get, run } from '../db/index.mjs';
 import { newId, nowIso, safeJsonParse, toJson, truncate } from '../core/util.mjs';
+import { redactHidden, redactDeep } from '../core/redaction.mjs';
 import { err } from '../core/errors.mjs';
 import { emitEvent } from '../core/events.mjs';
 import * as fileService from '../services/files.mjs';
@@ -19,13 +20,14 @@ const MAX_FILE_CHARS = 8000;
 
 export function agentSay(ctx, content, meta = {}, visibility = 'shared') {
   const id = newId('msg');
+  const safeContent = visibility === 'shared' ? redactHidden(content, ctx.session?.id) : content;
   run(
     `INSERT INTO agent_messages (id, session_id, agent, role, content, run_id, visibility, meta, created_at)
      VALUES (?, ?, ?, 'agent', ?, ?, ?, ?, ?)`,
     id,
     ctx.session.id,
     ctx.agent,
-    String(content).slice(0, 4000),
+    String(safeContent).slice(0, 4000),
     ctx.runId ?? null,
     visibility,
     toJson({ ...meta, agent_mode: ctx.mode ?? 'rule' }),
@@ -218,7 +220,7 @@ export const TOOLS = {
           failed: runRow.failed,
           finished_at: runRow.finished_at,
         },
-        results: runRow.results.map((r) => ({ name: r.case_name, status: r.status, message: truncate(r.message, 400) })),
+        results: runRow.results.map((r) => ({ name: redactHidden(r.case_name, ctx.session.id), status: r.status, message: redactHidden(truncate(r.message, 400), ctx.session.id) })),
       });
     },
   },
@@ -747,11 +749,13 @@ export const TOOLS = {
       }
       const code = ticketService.nextTicketCode(ctx.session.id, 'bug');
       // 防御：学员可见字段不得出现隐藏用例名称（长括号枚举一律剥离）
-      const safeSummary =
+      const safeSummary = redactHidden(
         String(args.summary ?? '测试失败')
           .replace(/（[^）]{12,}）/g, '')
           .replace(/\([^)]{12,}\)/g, '')
-          .trim() || '测试失败';
+          .trim() || '测试失败',
+        ctx.session.id,
+      );
       const bug = ticketService.createTicket({
         sessionId: ctx.session.id,
         code,

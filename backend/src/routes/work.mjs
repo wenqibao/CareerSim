@@ -4,6 +4,7 @@ import { err } from '../core/errors.mjs';
 import { requireUser } from '../core/auth.mjs';
 import { requireSession, recordAction } from '../services/sessions.mjs';
 import { getTicket, listTickets, mapTicket, transitionTicket } from '../services/tickets.mjs';
+import { redactHidden } from '../core/redaction.mjs';
 import * as fileService from '../services/files.mjs';
 
 function ticketOf(ctx) {
@@ -25,7 +26,13 @@ export const workRoutes = [
     async handler(ctx) {
       const user = requireUser(ctx);
       const session = requireSession(ctx.params.id, user);
-      return ctx.ok({ tickets: listTickets(session.id) });
+      // 学生可见出口统一脱敏：隐藏用例名不得出现在工单标题/描述
+      const tickets = listTickets(session.id).map((t) => ({
+        ...t,
+        title: redactHidden(t.title, session.id),
+        description: redactHidden(t.description, session.id),
+      }));
+      return ctx.ok({ tickets });
     },
   },
   {
@@ -36,12 +43,15 @@ export const workRoutes = [
     auth: true,
     status: 200,
     async handler(ctx) {
-      const { ticket } = ticketOf(ctx);
+      const { ticket, session } = ticketOf(ctx);
       const submission = get(
         'SELECT id, attempt, status, created_at FROM code_submissions WHERE ticket_id = ? ORDER BY created_at DESC LIMIT 1',
         ticket.id,
       );
-      return ctx.ok({ ticket, latest_submission: submission ?? null });
+      return ctx.ok({
+        ticket: { ...ticket, title: redactHidden(ticket.title, session.id), description: redactHidden(ticket.description, session.id) },
+        latest_submission: submission ?? null,
+      });
     },
   },
   {
