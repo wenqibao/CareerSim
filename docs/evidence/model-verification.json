@@ -1,0 +1,485 @@
+{
+  "generated_at": "2026-12-04T07:29:15.064Z",
+  "model_mode": "model",
+  "base_url": "https://api.deepseek.com",
+  "model": "deepseek-chat",
+  "node": "v24.21.0",
+  "session_id": "ses_oqh69jdu",
+  "agents": {
+    "pm": {
+      "runs": 4,
+      "any_model_mode": true,
+      "max_tools": 7,
+      "statuses": [
+        "succeeded",
+        "succeeded",
+        "succeeded",
+        "succeeded"
+      ],
+      "details": [
+        {
+          "agent": "pm",
+          "trigger_type": "SESSION_STARTED",
+          "mode": "model",
+          "status": "succeeded",
+          "steps": 4,
+          "error": null,
+          "tool_calls": [
+            {
+              "name": "get_student_profile",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "get_task_catalog",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "create_ticket",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "send_notification",
+              "ok": true,
+              "error": null
+            }
+          ],
+          "tool_count": 4,
+          "started_at": "2026-12-04T07:28:17.595Z",
+          "finished_at": "2026-12-04T07:28:22.944Z"
+        },
+        {
+          "agent": "pm",
+          "trigger_type": "BUG_CREATED",
+          "mode": "model",
+          "status": "succeeded",
+          "steps": 5,
+          "error": null,
+          "tool_calls": [
+            {
+              "name": "get_student_profile",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "get_task_catalog",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "create_rework_ticket",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "assign_ticket",
+              "ok": false,
+              "error": "FOREIGN KEY constraint failed"
+            },
+            {
+              "name": "send_notification",
+              "ok": true,
+              "error": null
+            }
+          ],
+          "tool_count": 5,
+          "started_at": "2026-12-04T07:28:31.018Z",
+          "finished_at": "2026-12-04T07:28:37.192Z"
+        },
+        {
+          "agent": "pm",
+          "trigger_type": "REQUIREMENT_CHANGED",
+          "mode": "model",
+          "status": "succeeded",
+          "steps": 5,
+          "error": null,
+          "tool_calls": [
+            {
+              "name": "get_student_profile",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "get_task_catalog",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "update_ticket",
+              "ok": false,
+              "error": "工单不存在: BUG-001"
+            },
+            {
+              "name": "send_notification",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "create_ticket",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "update_ticket",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "recommend_next_task",
+              "ok": true,
+              "error": null
+            }
+          ],
+          "tool_count": 7,
+          "started_at": "2026-12-04T07:28:57.392Z",
+          "finished_at": "2026-12-04T07:29:05.937Z"
+        },
+        {
+          "agent": "pm",
+          "trigger_type": "PROFILE_UPDATED",
+          "mode": "model",
+          "status": "succeeded",
+          "steps": 6,
+          "error": null,
+          "tool_calls": [
+            {
+              "name": "get_student_profile",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "get_task_catalog",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "update_ticket",
+              "ok": false,
+              "error": "工单不存在: DEV-001"
+            },
+            {
+              "name": "send_notification",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "get_task_catalog",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "create_rework_ticket",
+              "ok": false,
+              "error": "工单不存在: DEV-001"
+            },
+            {
+              "name": "recommend_next_task",
+              "ok": true,
+              "error": null
+            }
+          ],
+          "tool_count": 7,
+          "started_at": "2026-12-04T07:29:05.948Z",
+          "finished_at": "2026-12-04T07:29:15.060Z"
+        }
+      ]
+    },
+    "qa": {
+      "runs": 2,
+      "any_model_mode": true,
+      "max_tools": 8,
+      "statuses": [
+        "succeeded",
+        "succeeded"
+      ],
+      "details": [
+        {
+          "agent": "qa",
+          "trigger_type": "CODE_SUBMITTED",
+          "mode": "model",
+          "status": "succeeded",
+          "steps": 7,
+          "error": null,
+          "tool_calls": [
+            {
+              "name": "get_submission",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "select_test_suite",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "run_tests",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "get_test_output",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "analyze_failure",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "create_bug_ticket",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "submit_review",
+              "ok": false,
+              "error": "当前状态 rework 不允许执行 fail_acceptance"
+            },
+            {
+              "name": "get_submission",
+              "ok": true,
+              "error": null
+            }
+          ],
+          "tool_count": 8,
+          "started_at": "2026-12-04T07:28:22.992Z",
+          "finished_at": "2026-12-04T07:28:31.007Z"
+        },
+        {
+          "agent": "qa",
+          "trigger_type": "TEST_FAILED",
+          "mode": "model",
+          "status": "succeeded",
+          "steps": 6,
+          "error": null,
+          "tool_calls": [
+            {
+              "name": "get_submission",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "get_test_output",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "analyze_failure",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "select_test_suite",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "create_bug_ticket",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "submit_review",
+              "ok": false,
+              "error": "当前状态 rework 不允许执行 fail_acceptance"
+            },
+            {
+              "name": "get_submission",
+              "ok": true,
+              "error": null
+            }
+          ],
+          "tool_count": 7,
+          "started_at": "2026-12-04T07:28:37.198Z",
+          "finished_at": "2026-12-04T07:28:44.935Z"
+        }
+      ]
+    },
+    "mentor": {
+      "runs": 1,
+      "any_model_mode": true,
+      "max_tools": 6,
+      "statuses": [
+        "succeeded"
+      ],
+      "details": [
+        {
+          "agent": "mentor",
+          "trigger_type": "STUDENT_HELP_REQUESTED",
+          "mode": "model",
+          "status": "succeeded",
+          "steps": 5,
+          "error": null,
+          "tool_calls": [
+            {
+              "name": "get_student_actions",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "get_code_diff",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "read_project_file",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "get_test_summary",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "search_knowledge",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "provide_hint",
+              "ok": true,
+              "error": null
+            }
+          ],
+          "tool_count": 6,
+          "started_at": "2026-12-04T07:28:44.953Z",
+          "finished_at": "2026-12-04T07:28:54.064Z"
+        }
+      ]
+    },
+    "customer": {
+      "runs": 1,
+      "any_model_mode": true,
+      "max_tools": 6,
+      "statuses": [
+        "succeeded"
+      ],
+      "details": [
+        {
+          "agent": "customer",
+          "trigger_type": "REQUIREMENT_CHANGE_READY",
+          "mode": "model",
+          "status": "succeeded",
+          "steps": 6,
+          "error": null,
+          "tool_calls": [
+            {
+              "name": "get_project_state",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "get_available_requirements",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "clarify_requirement",
+              "ok": false,
+              "error": "需求不存在"
+            },
+            {
+              "name": "create_requirement",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "clarify_requirement",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "send_business_feedback",
+              "ok": true,
+              "error": null
+            }
+          ],
+          "tool_count": 6,
+          "started_at": "2026-12-04T07:28:54.125Z",
+          "finished_at": "2026-12-04T07:29:01.490Z"
+        }
+      ]
+    },
+    "evaluator": {
+      "runs": 1,
+      "any_model_mode": true,
+      "max_tools": 6,
+      "statuses": [
+        "succeeded"
+      ],
+      "details": [
+        {
+          "agent": "evaluator",
+          "trigger_type": "TRAINING_COMPLETED",
+          "mode": "model",
+          "status": "succeeded",
+          "steps": 4,
+          "error": null,
+          "tool_calls": [
+            {
+              "name": "get_training_history",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "get_test_evidence",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "calculate_skill_scores",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "update_skill_profile",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "generate_skill_report",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "recommend_training",
+              "ok": true,
+              "error": null
+            }
+          ],
+          "tool_count": 6,
+          "started_at": "2026-12-04T07:29:01.493Z",
+          "finished_at": "2026-12-04T07:29:06.234Z"
+        }
+      ]
+    }
+  },
+  "tickets": [
+    {
+      "code": "BUG-001",
+      "status": "pending",
+      "source_event_id": "evt_zjufk99a"
+    },
+    {
+      "code": "CHG-001",
+      "status": "pending",
+      "source_event_id": "evt_gvep39yk"
+    },
+    {
+      "code": "DEV-001",
+      "status": "rework",
+      "source_event_id": "evt_2qn0ptrh"
+    }
+  ],
+  "checks": {
+    "all_five_agents_ran": true,
+    "all_mode_model": true,
+    "every_agent_has_tool_call": true,
+    "no_failed_run": true,
+    "ticket_created": true
+  }
+}

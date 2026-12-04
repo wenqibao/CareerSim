@@ -1,0 +1,32 @@
+# 真实模型验证（G21）
+generated_at: 2026-12-04T07:28:17.491Z
+model_mode: model
+base_url: https://api.deepseek.com
+model: deepseek-chat
+node: v24.21.0
+
+session: ses_oqh69jdu
+PM(SESSION_STARTED) 处理完成：5387ms
+DEV-001: tkt_70zx2c9d status=pending source_event_id=evt_2qn0ptrh
+submit: 202
+QA(CODE_SUBMITTED) 处理完成：27371ms
+mentor request: 202
+Mentor(STUDENT_HELP_REQUESTED) 处理完成：36558ms
+
+## 受控直接触发（Customer / Evaluator）
+customer: status=succeeded steps=6 mode=model
+evaluator: status=succeeded steps=4 mode=model
+后续事件处理完成
+
+## 汇总
+pm: runs=4 mode=model tools=4/5/7/7 status=succeeded/succeeded/succeeded/succeeded
+qa: runs=2 mode=model tools=8/7 status=succeeded/succeeded
+mentor: runs=1 mode=model tools=6 status=succeeded
+customer: runs=1 mode=model tools=6 status=succeeded
+evaluator: runs=1 mode=model tools=6 status=succeeded
+
+CHECK all_five_agents_ran: true
+CHECK all_mode_model: true
+CHECK every_agent_has_tool_call: true
+CHECK no_failed_run: true
+CHECK ticket_created: true

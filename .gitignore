@@ -21,3 +21,7 @@ dist/
 
 # 内部计划书原件（发布到公开仓库时不上传）
 docs/plan.pdf
+
+# 三角色交互件（协议规定不入 Git，运行时生成）
+docs/coordination/
+

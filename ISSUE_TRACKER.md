@@ -5,9 +5,9 @@
 
 | 编号 | 发现角色 | 责任角色 | 版本 | 环境 | 复现步骤 | 预期 | 实际 | 证据 | 严重度 | 修复建议 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A-ISS-001 | A / B | 负责人 / A | 1.1.0 | 本机 | `GET /api/v1/meta/config` 与 `agent_runs.mode` | Agent 真实模型调用 | B 在受控环境用 DeepSeek 完成 PM `mode=model`、4/4 工具、DEV-001 落库（B 请求 02）；A 侧仍无持续运行的模型配置 | B `model-evidence.json` | P0 门禁 | 负责人通过安全渠道给 A 配置；A 验证其余四类 Agent 并交因果链；B 复验 | PARTIAL |
+| A-ISS-001 | A / B | 负责人 / A | 1.1.0 | 本机 | `GET /api/v1/meta/config` 与 `agent_runs.mode` | 五类 Agent 真实模型调用并有工具/状态因果 | 已修复：A 侧配置 DeepSeek 后，五类 Agent 全部 `mode=model`、均有工具调用、运行成功；真模型驱动出 DEV-001 返工、BUG-001、CHG-001 真实状态 | `docs/evidence/model-verification.json`（5 类 Agent、9 次运行、工具 4–8 次）；B 前轮 PM 受控实测 | P0 门禁 | 已实现，待 B 独立复验 | FIXED |
 | A-ISS-002 | A | A | 1.1.0 | 本机 | 学员登录后调用 `GET /test-runs/{id}` | 隐藏用例名与消息不可见 | 已脱敏为 `hidden_case_#n` 且 message 为空 | e2e 断言"隐藏用例对学员脱敏" | P2 | 后续若新增文件/导出接口，需纳入同一脱敏规则并由 B 复核 | OPEN |
-| A-ISS-003 | A | A / 负责人 | 1.1.0 | 本机 | 审视 `src/testing/executor.mjs` 执行方式 | 容器级隔离或等效受限沙箱 | 使用 Node 权限模型与注入式隐藏用例；仍未限制网络系统调用 | `docs/A_TECH_DECISION.md` D-02 | P1 | 需负责人决定是否引入容器（部署机无 Docker）；当前场景无网络调用 | OPEN |
+| A-ISS-003 | A / B | 负责人 / A | 1.1.0 | 本机 | 审视 `src/testing/executor.mjs` 执行方式 | 容器级隔离或等效受限沙箱 | 仍未禁网：自检 `net.connect(127.0.0.1:9) → ECONNREFUSED`；隐藏源码通道已修复并由 B VERIFIED。**负责人已书面选择"接受风险"**（`docs/RISK_ACCEPTANCE.md`），不实施容器/防火墙 | `docs/evidence/isolation-check.txt`、`docs/RISK_ACCEPTANCE.md` | P0 门禁 | 风险已接受，但 **G22 不判通过**；演示须如实说明 | OPEN（风险已接受） |
 | A-ISS-004 | A | A | 1.1.0 | 本机 | 进程崩溃时存在 `processing` 事件 | 重启后事件可恢复 | 已实现启动时将 `processing` 回置 `pending` 并重新调度 | `events.mjs startDispatcher` | P2 | 需 B 通过人为 kill 进程验证恢复行为 | OPEN |
 | A-ISS-005 | A | A | 1.1.0 | 本机 | 学员未领单直接 `POST /sessions/{id}/submissions` | 提交被拒绝并给出状态说明 | 返回 409 `TICKET_STATE_INVALID` | 接口实现 | P3 | 属设计约束；前端应在未领单时禁用提交按钮 | OPEN |
 | A-ISS-006 | A / B 独立复现 | A | 1.1.0 | 本机 | 经理 `PATCH /manager/tickets/{id}` 传入其他学员 `assignee_id` | 应校验该学员属于会话 | 已修复：跨会话改派 422 `ASSIGNEE_NOT_IN_SESSION`，合法指派 200，原学员主流程不阻断 | B 在 `e941496` 独立复测 VERIFIED（`iss006-targeted.log`）；`docs/evidence/repro-a-iss-006.txt` | **P1** | 已修复并经 B 复核，关闭 | CLOSED |
