@@ -81,3 +81,8 @@ docs/evidence                  B  质量证据（当前存放 A 自测证据，B
 
 - `docs/evidence/e2e-run.json`：72/72 断言通过，覆盖登录 → 派单 → 公开测试 → 失败返工 → 部分修复 → 变更需求 → 交付评价 → 双端一致
 - `docs/E2E_REPORT.md`：自测流程与关键数据摘要
+
+## 许可证
+
+本项目基于 [MIT License](LICENSE) 开源。
+
