@@ -1,5 +1,6 @@
 <script setup>
-import { watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { usePortal } from './portal.js'
 import { useTrainingSession } from './useTrainingSession.js'
 import { useRequest } from './useRequest.js'
@@ -11,6 +12,7 @@ import AgentRuns from './AgentRuns.vue'
 
 const { auth, portal } = usePortal()
 const { sessionId, sessionPath } = useTrainingSession()
+const route = useRoute()
 const { data, error, loading, load, reset } = useRequest(async () => {
   const endpoint = portal.role === 'manager' ? '/manager/events' : sessionPath('/events')
   const params = portal.role === 'manager' ? { session_id: sessionId.value } : undefined
@@ -20,8 +22,12 @@ const { data, error, loading, load, reset } = useRequest(async () => {
   ])
   return { events: timeline.events, agents: registry.agents, mode: registry.model_mode }
 })
+const eventId = computed(() => typeof route.query.event === 'string' ? route.query.event : '')
+const activeEvent = computed(() => data.value?.events.find(event => event.id === eventId.value))
+const eventPanel = ref(null)
 
 watch(sessionId, id => { reset(); if (id) load() }, { immediate: true })
+watch([eventPanel, eventId], ([panel, id]) => { if (id && panel) panel.focus() }, { flush: 'post' })
 </script>
 
 <template>
@@ -34,6 +40,16 @@ watch(sessionId, id => { reset(); if (id) load() }, { immediate: true })
     <LoadFeedback :loading="loading" :error="error" @retry="load" />
     <template v-if="data">
       <p v-if="data.mode === 'rule'" class="notice">规则模式 · 当前运行未使用大模型。</p>
+      <section v-if="eventId && !loading && !error" ref="eventPanel" tabindex="-1" class="notice" aria-labelledby="selected-event-title">
+        <h3 id="selected-event-title">来源事件</h3>
+        <template v-if="activeEvent">
+          <p><strong>{{ activeEvent.type }}</strong> · {{ stateLabel(activeEvent.status) }} · {{ dateLabel(activeEvent.created_at) }}</p>
+          <p>事件编号 {{ activeEvent.id }}</p>
+          <RouterLink v-if="activeEvent.parent_event_id" :to="{ path: '/agents', query: { session: sessionId, event: activeEvent.parent_event_id } }">查看上游事件</RouterLink>
+        </template>
+        <p v-else>当前会话的时间线中找不到该事件。</p>
+        <RouterLink :to="{ path: '/agents', query: { session: sessionId } }">清除定位</RouterLink>
+      </section>
       <ul class="agent-list" aria-label="Agent 当前状态">
         <li v-for="agent in data.agents" :key="agent.key">{{ agent.name }} · {{ stateLabel(agent.status) }}</li>
       </ul>

@@ -98,7 +98,10 @@ async function claim(ticket) {
         </ul>
         <p v-if="detail.data.value.ticket.parent_ticket_id">父工单 {{ detail.data.value.ticket.parent_ticket_id }}</p>
         <p v-if="detail.data.value.ticket.requirement_id">关联需求 {{ detail.data.value.ticket.requirement_id }}</p>
-        <p v-if="detail.data.value.ticket.source_event_id">来源事件 {{ detail.data.value.ticket.source_event_id }}</p>
+        <p v-if="detail.data.value.ticket.source_event_id">
+          <RouterLink :to="{ path: '/agents', query: { session: sessionId, event: detail.data.value.ticket.source_event_id } }">查看工单来源事件</RouterLink>
+        </p>
+        <p v-else>暂无来源事件记录。</p>
         <TicketIntervention v-if="manager" :key="detail.data.value.ticket.id" :ticket="detail.data.value.ticket"
           @saved="showIntervention" />
       </div>

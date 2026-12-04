@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { usePortal } from './portal.js'
 import { useRequest } from './useRequest.js'
 import { stateLabel, dateLabel } from './businessLabels.js'
@@ -13,6 +14,7 @@ const { data, loading, error, load } = useRequest(() => auth.api('GET', '/manage
 const detail = useRequest(id => auth.api('GET', '/agent-runs/' + encodeURIComponent(id)))
 const selected = ref('')
 const names = { pm: '项目经理 Agent', customer: '客户需求 Agent', mentor: '技术导师 Agent', qa: '测试工程师 Agent', evaluator: '岗位能力评估 Agent' }
+const modes = { rule: '规则模式', model: '模型模式' }
 
 function open(id) {
   selected.value = id
@@ -34,7 +36,7 @@ onMounted(load)
     <ul v-else-if="data" class="business-list">
       <li v-for="run in data.runs" :key="run.id">
         <strong>{{ names[run.agent] ?? run.agent }}</strong>
-        <p>{{ stateLabel(run.status) }} · {{ run.mode === 'rule' ? '规则模式' : run.mode }} · {{ dateLabel(run.started_at) }}</p>
+        <p>{{ stateLabel(run.status) }} · {{ modes[run.mode] ?? run.mode }} · {{ dateLabel(run.started_at) }}</p>
         <p>触发 {{ run.trigger_type }} · 步数 {{ run.steps }}</p>
         <button class="secondary" type="button" @click="open(run.id)">查看{{ names[run.agent] ?? run.agent }}运行详情</button>
       </li>
@@ -43,7 +45,7 @@ onMounted(load)
       <h3 id="agent-run-detail-title">工具调用明细</h3>
       <LoadFeedback :loading="detail.loading.value" :error="detail.error.value" @retry="open(selected)" />
       <div v-if="detail.data.value?.run">
-        <p v-if="detail.data.value.run.trigger_event_id">来源事件 {{ detail.data.value.run.trigger_event_id }}</p>
+        <RouterLink v-if="detail.data.value.run.trigger_event_id" :to="{ path: '/agents', query: { session: sessionId, event: detail.data.value.run.trigger_event_id } }">查看本次运行的触发事件</RouterLink>
         <p v-if="detail.data.value.run.tool_calls.length === 0">该运行暂无工具调用。</p>
         <ol v-else class="business-list">
           <li v-for="call in detail.data.value.run.tool_calls" :key="call.id">
