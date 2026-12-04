@@ -26,7 +26,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; min-width: 64rem; }
+body { margin: 0; }
 h1, h2, h3, p { margin: 0; }
 p { line-height: 1.65; }
 a { color: var(--primary); text-underline-offset: .23em; }
@@ -184,7 +184,8 @@ label { color: var(--ink); font-weight: 620; font-size: .84rem; }
 .editor-grid { display: grid; grid-template-columns: minmax(10rem, .7fr) minmax(0, 2.15fr) minmax(13rem, 1fr); gap: 1rem; margin-top: 1rem; align-items: start; }
 .editor-space { min-height: 18rem; }
 .editor-logs { grid-column: 1 / -1; }
-.file-list button { width: 100%; justify-content: flex-start; text-align: left; overflow-wrap: anywhere; margin-top: .42rem; }
+.file-list button { width: 100%; justify-content: flex-start; text-align: left; margin-top: .42rem; padding-inline: .55rem; font-size: .8rem; }
+.file-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-list button[aria-pressed="true"] { background: var(--tint); font-weight: 700; border-color: var(--primary); }
 .monaco-container { width: 100%; height: clamp(22rem, 48vh, 35rem); margin-top: .65rem; border: 1px solid var(--divider); border-radius: 9px; overflow: hidden; }
 .editor-logs pre, .test-output { overflow: auto; max-height: 24rem; background: var(--canvas); padding: .82rem; border: 1px solid var(--divider); border-radius: 8px; }
@@ -216,7 +217,7 @@ label { color: var(--ink); font-weight: 620; font-size: .84rem; }
 @media (max-width: 1200px) {
   .workspace-layout { grid-template-columns: 12rem minmax(0, 1fr); }
   .editor-grid {
-    grid-template-columns: minmax(9rem, .65fr) minmax(0, 2.2fr) minmax(11rem, .9fr);
+    grid-template-columns: minmax(11rem, .65fr) minmax(0, 2.2fr) minmax(11rem, .9fr);
     gap: .75rem;
   }
 }

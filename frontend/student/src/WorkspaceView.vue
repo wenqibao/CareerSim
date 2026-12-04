@@ -132,7 +132,9 @@ function resolveConflict(keepDraft) {
       <ul v-else-if="files.data.value" class="file-list">
         <li v-for="file in files.data.value.files" :key="file.id">
           <button type="button" class="secondary" :disabled="savePending || (dirty && file.id !== opened?.id)"
-            :aria-pressed="file.id === opened?.id" @click="file.id !== opened?.id && selectFile(file.id)">{{ file.path }}</button>
+            :aria-pressed="file.id === opened?.id" :title="file.path" @click="file.id !== opened?.id && selectFile(file.id)">
+            <span class="file-path">{{ file.path }}</span>
+          </button>
         </li>
       </ul>
     </section>
