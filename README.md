@@ -16,6 +16,7 @@ node src/server.mjs             # 启动后端 http://127.0.0.1:8000/api/v1
 ```
 
 - 运行环境：Node.js ≥ 22.5（本机验证版本 24.21.0），**零第三方依赖**（`node:http` + `node:sqlite` + `node:test`）
+- **Docker 为可选项**：仅当需要容器级测试隔离时使用。默认 `ISOLATION_MODE=permission`（Node 权限模型 + 环境白名单 + 超时/输出限额），普通用户无需安装 Docker
 - 无网络依赖、无需 npm install；执行 `node tools/smoke.mjs` 可做 10 秒冒烟
 - 详细说明见 [docs/A_TECH_DECISION.md](docs/A_TECH_DECISION.md)、[docs/SELFTEST_A.md](docs/SELFTEST_A.md)
 

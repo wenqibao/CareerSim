@@ -1,9 +1,9 @@
 {
   "status": "PASS",
   "failed_checks": [],
-  "commit": "4f2f86848f643bd0db6e593cfa2d623bbe1afbff",
+  "commit": "ca05c81f3097abaf5c7f21ef68bd3967d24e8642",
   "max_age_hours": 6,
-  "generated_at": "2026-12-04T13:57:52.210Z",
+  "generated_at": "2026-12-04T16:05:40.837Z",
   "host": {
     "platform": "win32",
     "node": "v24.21.0"
@@ -30,8 +30,8 @@
     "-v <tmpDir>:/tmp:rw"
   ],
   "ages_hours": {
-    "probe": 0.01,
-    "e2e": 0.01
+    "probe": 2.14,
+    "e2e": 2.14
   },
   "commands": {
     "probe": "cd backend && ISOLATION_MODE=container node tools/check-container-isolation.mjs",
