@@ -31,8 +31,25 @@ export function redactHidden(text, sessionId) {
 
 const MASK_MESSAGE = '隐藏用例未通过（断言与期望仅 QA 与经理可见）';
 
+function tryParseJson(text) {
+  const t = text.trim();
+  if (!t.startsWith('{') && !t.startsWith('[')) return undefined;
+  try {
+    return JSON.parse(t);
+  } catch {
+    return undefined;
+  }
+}
+
 export function redactDeep(value, sessionId) {
-  if (typeof value === 'string') return redactHidden(value, sessionId);
+  if (typeof value === 'string') {
+    // 历史 tool_calls.result 是 JSON 字符串：解析后按结构裁剪，再安全重序列化
+    const parsed = tryParseJson(value);
+    if (parsed !== undefined && parsed !== null && typeof parsed === 'object') {
+      return JSON.stringify(redactDeep(parsed, sessionId));
+    }
+    return redactHidden(value, sessionId);
+  }
   if (Array.isArray(value)) return value.map((v) => redactDeep(v, sessionId));
   if (value && typeof value === 'object') {
     const out = {};

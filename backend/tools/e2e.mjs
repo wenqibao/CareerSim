@@ -258,15 +258,47 @@ const bugText = `${bug1?.title ?? ''}|${bug1?.description ?? ''}`;
     hidden_msgs: hiddenMsgs.length,
     leaked: msgHits.length,
   });
-  // 旧库中的运行详情（含历史 tool_calls.result）也必须脱敏
+  // 旧库中的运行详情（含历史 tool_calls.result JSON 字符串）也必须脱敏
   const legacyRunId = 'run_legacy_leak';
-  dbRun2('INSERT INTO agent_runs (id, session_id, agent, trigger_type, mode, status, steps, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    legacyRunId, sessionId, 'qa', 'CODE_SUBMITTED', 'rule', 'succeeded', 1, new Date().toISOString());
-  dbRun2('INSERT INTO tool_calls (id, run_id, session_id, agent, tool_name, args, ok, result, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    'tc_legacy_leak', legacyRunId, sessionId, 'qa', 'get_test_output', '{}', 1, JSON.stringify({ results: [{ name: legacyName, status: 'fail', message: hiddenMsgs[0] ?? 'AssertionError: expected 1 to equal 2' }] }), new Date().toISOString());
+  dbRun2(
+    'INSERT INTO agent_runs (id, session_id, agent, trigger_type, mode, status, steps, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    legacyRunId,
+    sessionId,
+    'qa',
+    'CODE_SUBMITTED',
+    'rule',
+    'succeeded',
+    1,
+    new Date().toISOString(),
+  );
+  dbRun2(
+    'INSERT INTO tool_calls (id, run_id, session_id, agent, tool_name, args, ok, result, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'tc_legacy_leak',
+    legacyRunId,
+    sessionId,
+    'qa',
+    'get_test_output',
+    '{}',
+    1,
+    JSON.stringify({ results: [{ name: legacyName, status: 'fail', message: hiddenMsgs[0] ?? 'AssertionError: expected 1 to equal 2' }] }),
+    new Date().toISOString(),
+  );
   const legacyRun = await api('GET', '/agent-runs/' + legacyRunId, { token: studentToken });
   const legacyText = JSON.stringify(legacyRun);
-  check('旧库运行详情不含隐藏断言正文', !legacyText.includes((hiddenMsgs[0] ?? 'AssertionError').slice(0, 40)), { leaked: legacyText.includes((hiddenMsgs[0] ?? 'AssertionError').slice(0, 40)) });
+  const legacyCall = (legacyRun.data?.run?.tool_calls ?? [])[0] ?? {};
+  let legacyPayload = null;
+  try {
+    legacyPayload = typeof legacyCall.result === 'string' ? JSON.parse(legacyCall.result) : (legacyCall.result ?? null);
+  } catch {
+    legacyPayload = null;
+  }
+  const legacyMsg = legacyPayload?.results?.[0]?.message ?? '';
+  const legacyTail = String(hiddenMsgs[0] ?? '').replaceAll(legacyName, '').slice(0, 30);
+  check(
+    '旧库 tool_calls.result（JSON 字符串）解析后脱敏',
+    Boolean(legacyCall.result) && legacyMsg.includes('隐藏用例') && !legacyText.includes(legacyName) && (!legacyTail || !legacyText.includes(legacyTail)),
+    { msg: legacyMsg.slice(0, 40), leakedName: legacyText.includes(legacyName) },
+  );
 }
 check(
   '缺陷工单不泄露隐藏用例名称（学员可见字段）',
