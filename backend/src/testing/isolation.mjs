@@ -68,13 +68,10 @@ export function containerArgs({ image, runDir, tmpDir, timeoutMs, codeFile }) {
     '-i',
     image,
     'node',
-    '--test',
     '--test-reporter=tap',
     '--no-warnings',
     '--input-type=module',
     '-',
-    '--test-timeout',
-    String(secs * 1000),
   ];
 }
 
