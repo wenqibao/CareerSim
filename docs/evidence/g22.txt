@@ -1,16 +1,15 @@
 # G22 证据汇总
 
-status: FAIL
-failed_checks: probe_fresh, e2e_fresh
-commit: 74294c489c2809dcf7c59f9ebf73478239188812
+status: PASS
+commit: 50978e079b1adbb336de6dd06e676500d02e4354
 docker: 29.10.1 / node:24-alpine / local=sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c / evidence=sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
-ages_hours: probe=0.01 e2e=0.01 (max 0)
+ages_hours: probe=0.02 e2e=0.02 (max 6)
 
 ## 检查项
 PASS  docker_available_now
 PASS  probe_exists
 PASS  probe_bound_to_head
-FAIL  probe_fresh
+PASS  probe_fresh
 PASS  probe_pass
 PASS  probe_network_denied
 PASS  probe_readonly_root
@@ -19,7 +18,7 @@ PASS  probe_oom_killed
 PASS  probe_image_matches_local
 PASS  e2e_container_pass
 PASS  e2e_bound_to_head
-FAIL  e2e_fresh
+PASS  e2e_fresh
 PASS  fail_closed_refuses
 
 ## 容器探针（每项原始退出码）

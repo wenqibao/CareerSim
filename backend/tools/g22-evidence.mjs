@@ -44,7 +44,7 @@ function isAncestor(sha) {
 
 function isolationCodeUnchangedSince(sha) {
   if (!sha) return false;
-  const r = spawnSync('git', ['diff', '--quiet', sha, 'HEAD', '--', 'backend/src/testing', 'backend/tools/check-container-isolation.mjs', 'backend/tools/e2e.mjs'], { cwd: workspaceRoot });
+  const r = spawnSync('git', ['diff', '--quiet', sha, 'HEAD', '--', 'backend/src/testing', 'backend/tools/check-container-isolation.mjs', 'backend/tools/e2e.mjs', 'backend/tools/g22-evidence.mjs'], { cwd: workspaceRoot });
   return r.status === 0;
 }
 

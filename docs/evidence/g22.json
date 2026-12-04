@@ -1,12 +1,9 @@
 {
-  "status": "FAIL",
-  "failed_checks": [
-    "probe_fresh",
-    "e2e_fresh"
-  ],
-  "commit": "74294c489c2809dcf7c59f9ebf73478239188812",
-  "max_age_hours": 0,
-  "generated_at": "2026-12-04T13:22:48.326Z",
+  "status": "PASS",
+  "failed_checks": [],
+  "commit": "50978e079b1adbb336de6dd06e676500d02e4354",
+  "max_age_hours": 6,
+  "generated_at": "2026-12-04T13:23:14.478Z",
   "host": {
     "platform": "win32",
     "node": "v24.21.0"
@@ -33,8 +30,8 @@
     "-v <tmpDir>:/tmp:rw"
   ],
   "ages_hours": {
-    "probe": 0.01,
-    "e2e": 0.01
+    "probe": 0.02,
+    "e2e": 0.02
   },
   "commands": {
     "probe": "cd backend && ISOLATION_MODE=container node tools/check-container-isolation.mjs",
@@ -46,7 +43,7 @@
     "docker_available_now": true,
     "probe_exists": true,
     "probe_bound_to_head": true,
-    "probe_fresh": false,
+    "probe_fresh": true,
     "probe_pass": true,
     "probe_network_denied": true,
     "probe_readonly_root": true,
@@ -55,7 +52,7 @@
     "probe_image_matches_local": true,
     "e2e_container_pass": true,
     "e2e_bound_to_head": true,
-    "e2e_fresh": false,
+    "e2e_fresh": true,
     "fail_closed_refuses": true
   },
   "probe": {
