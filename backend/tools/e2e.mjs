@@ -529,6 +529,13 @@ const summary = {
     image: config.isolation.image,
     image_id: isoImageId,
     docker_version: isoDocker.version ?? '',
+    commit: (() => {
+      try {
+        return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: path.resolve(backendRoot, '..'), encoding: 'utf8' }).trim();
+      } catch {
+        return '';
+      }
+    })(),
   },
   started_at: new Date(startedAt).toISOString(),
   duration_ms: Date.now() - startedAt,

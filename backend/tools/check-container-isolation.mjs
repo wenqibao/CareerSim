@@ -36,8 +36,17 @@ try {
 const writeEvidence = (status, records) => {
   const dir = path.join(workspaceRoot, 'docs', 'evidence');
   fs.mkdirSync(dir, { recursive: true });
-  const payload = {
+  function gitHead() {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: workspaceRoot, encoding: 'utf8' }).trim();
+  } catch {
+    return '';
+  }
+}
+
+const payload = {
     status,
+    commit: gitHead(),
     mode: config.isolation.mode,
     backend: 'docker',
     image: imageInfo.image,

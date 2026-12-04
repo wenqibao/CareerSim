@@ -1,17 +1,24 @@
 # G22 证据汇总
 
 status: PASS
-commit: a365c06f0d9dbb3c98fdd8b1dd520716e3ae6114
-docker: 29.10.1 / node:24-alpine / sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
+commit: f18d25cb154742f363b7f0ace6240c75aa1246b2
+docker: 29.10.1 / node:24-alpine / local=sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c / evidence=sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
+ages_hours: probe=0 e2e=0 (max 6)
 
 ## 检查项
+PASS  docker_available_now
+PASS  probe_exists
+PASS  probe_bound_to_head
+PASS  probe_fresh
 PASS  probe_pass
 PASS  probe_network_denied
 PASS  probe_readonly_root
 PASS  probe_tmp_writable
 PASS  probe_oom_killed
+PASS  probe_image_matches_local
 PASS  e2e_container_pass
-PASS  e2e_container_uses_docker
+PASS  e2e_bound_to_head
+PASS  e2e_fresh
 PASS  fail_closed_refuses
 
 ## 容器探针（每项原始退出码）
