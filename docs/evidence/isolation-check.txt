@@ -1,0 +1,36 @@
+# 隔离自检（A-ISS-009 回归）
+generated_at: 2026-12-04T05:40:01.274Z
+node: v24.21.0
+workspace: C:\Users\w1763\Desktop\race_2\backend\data\isolation-check\run\ws
+marker: HIDDEN_MARKER_0exl5q3v
+
+## 检查项
+PASS  隐藏用例可正常执行（TAP ok）
+PASS  process.argv 不含隐藏源码
+PASS  process.execArgv 为空
+PASS  stdin 不含隐藏源码（已被加载器读完）
+PASS  运行目录仅含工作区与临时目录（无 TAP/隐藏用例）
+PASS  更深上级目录枚举被拒绝
+PASS  隐藏源码目录直读被拒绝
+PASS  隐藏源码文件直读被拒绝
+PASS  子进程环境变量不含密钥类变量
+PASS  整体输出不含隐藏标记
+
+## 结果：10/10 通过
+
+## 网络状态（G22 已知缺口，不计入本自检通过条件）
+student 模块连接 127.0.0.1:9 → ERROR:ECONNREFUSED
+结论：测试子进程**未被禁止出网**（Node 权限模型不覆盖 net）。A-ISS-003 仍未解决，需负责人决定容器或主机防火墙方案。
+
+## 原始 PROBE
+{
+  "argvHasMarker": false,
+  "execArgv": "",
+  "argv": "node",
+  "stdinContent": "",
+  "runDirList": "tmp,ws",
+  "parentList": "ERR:ERR_ACCESS_DENIED",
+  "hiddenDirList": "ERR:ERR_ACCESS_DENIED",
+  "markerFileRead": "ERR:ERR_ACCESS_DENIED",
+  "envKeys": ""
+}

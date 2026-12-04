@@ -22,6 +22,7 @@ node tools/gen-contracts.mjs   # 从路由定义生成 openapi.json 与合同文
 node tools/smoke.mjs           # 冒烟：健康检查 + 登录 + 项目 + Agent 目录
 node tools/api-samples.mjs     # 采集真实请求/响应样本（交 C 联调用，自动脱敏）
 node tools/repro-a-iss-006.mjs # A-ISS-006 定向复现（跨会话改派拒绝 + 主流程不阻断）
+node tools/check-isolation.mjs  # A-ISS-009 隔离自检（argv/execArgv/stdin/目录/env 泄露通道）
 node tests/unit.test.mjs       # 单元自测（11 项：diff/TAP/哈希/路径安全/权重）
 node tools/e2e.mjs             # 端到端自测（会重建 data/e2e.db，不影响演示库）
 node src/server.mjs            # 启动服务

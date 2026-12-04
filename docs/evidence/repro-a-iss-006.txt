@@ -1,14 +1,14 @@
 # A-ISS-006 定向复现（修复后）
-base_url: http://127.0.0.1:60846/api/v1
+base_url: http://127.0.0.1:36091/api/v1
 node: v24.21.0
-generated_at: 2026-12-04T04:51:28.087Z
+generated_at: 2026-12-04T05:40:04.775Z
 
-student01=usr_cbcd6o2y  student02=usr_7cvm7nsc  manager=usr_2123ufot
-session=ses_54i94lm0
-DEV-001=tkt_0fjixj06 assignee=usr_cbcd6o2y status=pending
+student01=usr_2vm8ae41  student02=usr_qlsjqyii  manager=usr_7brcq6fa
+session=ses_nstdgkv6
+DEV-001=tkt_w2q9fvoz assignee=usr_2vm8ae41 status=pending
 
 ## 步骤1：跨会话改派
-status=422 code=ASSIGNEE_NOT_IN_SESSION details={"session_student_id":"usr_cbcd6o2y","provided_assignee_id":"usr_7cvm7nsc"}
+status=422 code=ASSIGNEE_NOT_IN_SESSION details={"session_student_id":"usr_2vm8ae41","provided_assignee_id":"usr_qlsjqyii"}
 PASS  跨会话改派被拒绝（期望 422）
 PASS  错误码为 ASSIGNEE_NOT_IN_SESSION
 PASS  被拒后工单负责人未被改写
@@ -21,7 +21,7 @@ PASS  student01 可正常领取工单
 PASS  student01 提交不再 403（期望 202）
 
 ## 步骤3：提交与验收链
-job={"status":"succeeded","result":{"submission_id":"sub_sq2ee6sr","run_id":"trn_8s66py6v","status":"failed","total":6,"passed":3,"failed":3}}
+job={"status":"succeeded","result":{"submission_id":"sub_z7v6bjl9","run_id":"trn_yzi92fbb","status":"failed","total":6,"passed":3,"failed":3}}
 DEV-001 status after submit=rework
 bug tickets=BUG-001:pending
 PASS  提交后产生真实测试结果并进入返工链

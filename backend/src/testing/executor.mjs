@@ -105,7 +105,7 @@ function safeEnv() {
   return env;
 }
 
-function runNodeTestFile({ runDir, wsDir, tmpDir, file, code, timeoutMs, outFile }) {
+function runNodeTestFile({ runDir, wsDir, tmpDir, file, codeFile, timeoutMs, outFile }) {
   return new Promise((resolve) => {
     const fd = fs.openSync(outFile, 'w');
     const args = [
@@ -115,9 +115,12 @@ function runNodeTestFile({ runDir, wsDir, tmpDir, file, code, timeoutMs, outFile
       '--test-reporter=tap',
       '--no-warnings',
     ];
-    if (code != null) {
-      // 注入模式：隐藏用例不落盘，通过 -e 传入（学员目录内不存在隐藏用例文件）
-      args.push('--input-type=module', '-e', code);
+    let codeFd = null;
+    if (codeFile) {
+      // 注入模式：隐藏用例源码放在运行目录之外，经 stdin 文件描述符送入，
+      // 不进入 argv / execArgv / 可读路径，学员代码无法读取（A-ISS-009）。
+      args.push('--input-type=module', '-');
+      codeFd = fs.openSync(codeFile, 'r');
     } else {
       args.push(file);
     }
@@ -126,13 +129,22 @@ function runNodeTestFile({ runDir, wsDir, tmpDir, file, code, timeoutMs, outFile
       child = spawn(process.execPath, args, {
         cwd: wsDir,
         env: safeEnv(),
-        stdio: ['ignore', fd, fd],
+        stdio: [codeFd ?? 'ignore', fd, fd],
         windowsHide: true,
       });
     } catch (error) {
       fs.closeSync(fd);
+      if (codeFd != null) fs.closeSync(codeFd);
       resolve({ spawnError: error });
       return;
+    }
+    if (codeFd != null) {
+      // 父进程持有的读句柄在 spawn 后即可关闭（子进程已继承）
+      try {
+        fs.closeSync(codeFd);
+      } catch {
+        /* ignore */
+      }
     }
     let killed = false;
     const timer = setTimeout(() => {
@@ -170,6 +182,31 @@ function runNodeTestFile({ runDir, wsDir, tmpDir, file, code, timeoutMs, outFile
   });
 }
 
+// 以"源码不进入可读路径、不进入进程参数"的方式执行隐藏用例。
+// 供 runTests 与隔离自检工具（tools/check-isolation.mjs）共用同一实现，避免测试与生产路径漂移。
+export async function runInjectedHiddenTest({
+  runDir,
+  wsDir,
+  tmpDir,
+  code,
+  timeoutMs = config.testing.timeoutMs,
+  outFile,
+}) {
+  const srcDir = path.join(config.runsDir, '.hidden-src');
+  fs.mkdirSync(srcDir, { recursive: true });
+  const file = path.join(srcDir, `${newId('hid')}.mjs`);
+  fs.writeFileSync(file, code, 'utf8');
+  try {
+    return await runNodeTestFile({ runDir, wsDir, tmpDir, codeFile: file, timeoutMs, outFile });
+  } finally {
+    try {
+      fs.rmSync(file, { force: true });
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 export async function runTests({
   sessionId,
   ticketId = null,
@@ -201,6 +238,8 @@ export async function runTests({
   const runDir = path.join(config.runsDir, runId);
   const wsDir = path.join(runDir, 'ws');
   const tmpDir = path.join(runDir, 'tmp');
+  // TAP 结果写在运行目录之外：学员代码可读 runDir，不能让它读到用例名与失败细节
+  const tapDir = path.join(config.runsDir, '.tap', runId);
   const startedAt = nowIso();
   run("UPDATE test_runs SET status = 'running', started_at = ? WHERE id = ?", startedAt, runId);
 
@@ -212,47 +251,30 @@ export async function runTests({
   try {
     fs.mkdirSync(tmpDir, { recursive: true });
     fs.mkdirSync(wsDir, { recursive: true });
+    fs.mkdirSync(tapDir, { recursive: true });
     materializeFiles(sourceFiles, wsDir);
     if (source.files.length === 0) {
       infraError = `测试套件缺失: ${source.dir}`;
     } else {
       for (const file of source.files) {
         const rel = `${source.prefix}/${file.name}`;
-        const outFile = path.join(runDir, `tap-${file.name}.txt`);
+        const outFile = path.join(tapDir, `tap-${file.name}.txt`);
         let result;
         let label = rel;
 
         if (source.hidden) {
-          // 隐藏用例默认不落盘：改写为绝对 file URL 后通过 -e 注入
+          // 隐藏用例不落可读路径：改写为绝对 file URL 后经 stdin fd 注入
           const raw = fs.readFileSync(file.abs, 'utf8');
           const wsUrl = pathToFileURL(wsDir).href;
           const rewritten = raw.replace(/(['"])\.\.\/\.\.\/src\//g, `$1${wsUrl}/src/`);
-          if (rewritten.includes(wsUrl)) {
-            const code = `process.argv = ['node'];\n${rewritten}`;
-            label = `${rel}（注入模式，不落盘）`;
-            result = await runNodeTestFile({
-              runDir,
-              wsDir,
-              tmpDir,
-              code,
-              timeoutMs: config.testing.timeoutMs,
-              outFile,
-            });
-          } else {
-            // 相对引用未匹配时回退到落盘模式，避免静默失效
-            const dest = path.join(wsDir, safeRelativePath(rel));
-            fs.mkdirSync(path.dirname(dest), { recursive: true });
-            fs.copyFileSync(file.abs, dest);
-            label = `${rel}（落盘回退）`;
-            result = await runNodeTestFile({
-              runDir,
-              wsDir,
-              tmpDir,
-              file: safeRelativePath(rel),
-              timeoutMs: config.testing.timeoutMs,
-              outFile,
-            });
+          if (!rewritten.includes(wsUrl)) {
+            infraError = `隐藏用例无法改写为绝对导入，拒绝以可读路径执行: ${rel}`;
+            break;
           }
+          // 先清空 argv/execArgv，学员模块无法从进程参数读取用例源码
+          const code = `process.argv = ['node'];\nprocess.execArgv = [];\n${rewritten}`;
+          label = `${rel}（注入模式：stdin，不落可读路径）`;
+          result = await runInjectedHiddenTest({ runDir, wsDir, tmpDir, code, outFile });
         } else {
           const dest = path.join(wsDir, safeRelativePath(rel));
           fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -343,9 +365,9 @@ export async function runTests({
     );
   });
 
-  // 隔离目录按需保留证据；默认保留最近，避免磁盘膨胀由运维清理
+  // TAP 原文只用于本次解析，解析完即删除，避免任何残留泄漏路径
   try {
-    fs.rmSync(path.join(runDir, 'tap-'), { force: true });
+    fs.rmSync(tapDir, { recursive: true, force: true });
   } catch {
     /* ignore */
   }
