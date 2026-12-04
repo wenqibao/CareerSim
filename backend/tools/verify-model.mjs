@@ -18,7 +18,7 @@ const { startServer } = await import('../src/server.mjs');
 const { config } = await import('../src/config.mjs');
 const { closeDb, all, get } = await import('../src/db/index.mjs');
 const { waitForIdle } = await import('../src/core/events.mjs');
-const { runAgent } = await import('../src/agents/runtime.mjs');
+const { emitEvent } = await import('../src/core/events.mjs');
 const { getSession } = await import('../src/services/sessions.mjs');
 
 if (config.llm.mode !== 'model') {
@@ -110,26 +110,25 @@ if (help.status === 202) {
   log(`Mentor(STUDENT_HELP_REQUESTED) 处理完成：${Date.now() - startedAt}ms`);
 }
 
-// 客户与评估：直接调用运行时（受控触发，不依赖前面流程是否走到变更/结项）
-const session = getSession(sessionId);
+// 客户与评估：走真实事件（emitEvent → 队列 → 处理器 → Agent），不直接调用运行时
 log('');
-log('## 受控直接触发（Customer / Evaluator）');
-const customerRun = await runAgent({
-  agentKey: 'customer',
-  session,
-  trigger: { type: 'REQUIREMENT_CHANGE_READY', payload: { reason: 'G21 verification' } },
+log('## 真实事件触发（REQUIREMENT_CHANGE_READY / TRAINING_COMPLETED）');
+emitEvent({
+  type: 'REQUIREMENT_CHANGE_READY',
+  sessionId,
+  payload: { reason: 'G21 verification', trigger_ticket: 'DEV-001' },
+  dedupeKey: `G21_REQ_READY:${sessionId}`,
+});
+await waitForIdle({ timeoutMs: 180000 });
+log(`Customer 事件链处理完成：${Date.now() - startedAt}ms`);
+emitEvent({
+  type: 'TRAINING_COMPLETED',
+  sessionId,
   payload: { reason: 'G21 verification' },
+  dedupeKey: `G21_TRAINING_DONE:${sessionId}`,
 });
-log(`customer: status=${customerRun.status} steps=${customerRun.steps} mode=${customerRun.mode}`);
-const evaluatorRun = await runAgent({
-  agentKey: 'evaluator',
-  session,
-  trigger: { type: 'TRAINING_COMPLETED', payload: {} },
-  payload: {},
-});
-log(`evaluator: status=${evaluatorRun.status} steps=${evaluatorRun.steps} mode=${evaluatorRun.mode}`);
-await waitForIdle({ timeoutMs: 120000 });
-log('后续事件处理完成');
+await waitForIdle({ timeoutMs: 180000 });
+log(`Evaluator 事件链处理完成：${Date.now() - startedAt}ms`);
 
 // 汇总
 const runs = all('SELECT * FROM agent_runs WHERE session_id = ? ORDER BY started_at ASC', sessionId);

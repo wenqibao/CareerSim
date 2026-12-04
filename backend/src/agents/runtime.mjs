@@ -56,9 +56,13 @@ function queryCalls(runId) {
 export function getAgentRun(id) {
   const row = get('SELECT * FROM agent_runs WHERE id = ?', id);
   if (!row) return null;
+  const calls = queryCalls(row.id);
+  const failures = calls.filter((c) => !c.ok).length;
   return {
     ...mapAgentRun(row),
-    tool_calls: queryCalls(row.id),
+    tool_calls: calls,
+    tool_error_count: failures,
+    partial: failures > 0,
     messages: getDb()
       .prepare('SELECT * FROM agent_messages WHERE run_id = ? ORDER BY created_at ASC')
       .all(row.id)
@@ -146,11 +150,13 @@ export async function runAgent({ agentKey, session, trigger, payload = {} }) {
   const finishedAt = nowIso();
   const row = get('SELECT steps FROM agent_runs WHERE id = ?', runId);
   step = Number(row?.steps ?? 0);
+  const failedCalls = state.calls.filter((c) => !c.ok).length;
+  const summaryPrefix = failedCalls > 0 ? `[工具调用失败 ${failedCalls} 次] ` : '';
   run(
     'UPDATE agent_runs SET status = ?, steps = ?, output_summary = ?, error = ?, finished_at = ? WHERE id = ?',
     status,
     step,
-    truncate(state.lastMessage || state.memory.summary || '', 800),
+    truncate(`${summaryPrefix}${state.lastMessage || state.memory.summary || ''}`, 800),
     errorMessage,
     finishedAt,
     runId,
@@ -227,6 +233,33 @@ async function runRuleLoop({ agent, state, deadline }) {
   throw new AgentTerminate('超过最大步数，已终止');
 }
 
+// 给模型的上下文：真实 ID 与当前状态，避免模型臆造工单/需求/学员 ID
+function buildModelContext(session) {
+  const db = getDb();
+  const tickets = db
+    .prepare('SELECT id, code, status, type, priority FROM tickets WHERE session_id = ? ORDER BY created_at ASC')
+    .all(session.id);
+  const requirements = db
+    .prepare('SELECT id, code, title, status FROM requirements WHERE session_id = ?')
+    .all(session.id);
+  const latestRun = db
+    .prepare('SELECT id, kind, suite, status, total, passed, failed FROM test_runs WHERE session_id = ? ORDER BY created_at DESC LIMIT 1')
+    .get(session.id);
+  return {
+    session: {
+      id: session.id,
+      student_id: session.student_id,
+      manager_id: session.manager_id,
+      project_id: session.project_id,
+      mode: session.mode,
+      phase: session.phase,
+    },
+    tickets: tickets.map((t) => ({ id: t.id, code: t.code, status: t.status, type: t.type, priority: t.priority })),
+    requirements: requirements.map((r) => ({ id: r.id, code: r.code, title: r.title, status: r.status })),
+    latest_test_run: latestRun ?? null,
+  };
+}
+
 async function runModelLoop({ agent, state, deadline }) {
   const tools = agent.tools.map((name) => toolSpec(name)).filter(Boolean);
   const messages = [
@@ -235,8 +268,9 @@ async function runModelLoop({ agent, state, deadline }) {
       role: 'user',
       content: JSON.stringify({
         trigger: state.trigger,
-        session: { id: state.session.id, mode: state.session.mode, phase: state.session.phase },
-        instruction: '使用提供的工具完成本轮职责；完成后简要说明你做了什么。',
+        context: buildModelContext(state.session),
+        instruction:
+          '使用提供的工具完成本轮职责。只能使用 context 中出现的 id（tickets/requirements/session.student_id）；没有对应 id 时不要臆造，先调用读取类工具确认。完成后简要说明你做了什么。',
       }),
     },
   ];

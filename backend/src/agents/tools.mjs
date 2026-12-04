@@ -35,10 +35,24 @@ export function agentSay(ctx, content, meta = {}, visibility = 'shared') {
 }
 
 function requireTicket(ctx, ticketId) {
-  const ticket = ticketService.getTicket(ticketId);
+  let ticket = ticketService.getTicket(ticketId);
+  if (!ticket) {
+    // 允许用工单编号（如 DEV-001）引用：模型常拿编号当 ID，按会话内编号解析
+    const byCode = ticketService.listTickets(ctx.session.id).filter((t) => t.code === ticketId);
+    ticket = byCode[0] ?? null;
+  }
   if (!ticket) throw err.notFound(`工单不存在: ${ticketId}`);
   if (ticket.session_id !== ctx.session.id) throw err.forbidden('工单不属于当前会话');
   return ticket;
+}
+
+// 解析被指派人：支持用户 ID 或用户名，必须是 active 学员，避免外键错误与乱指派
+function resolveStudentId(value) {
+  if (!value) return null;
+  const user = get("SELECT * FROM users WHERE (id = ? OR username = ?) AND role = 'student'", String(value), String(value));
+  if (!user) throw err.invalid(`被指派人不是有效学员: ${value}`, 'VALIDATION_FAILED', { value });
+  if (user.status !== 'active') throw err.invalid(`学员已停用: ${value}`, 'VALIDATION_FAILED');
+  return user.id;
 }
 
 function ok(data) {
@@ -376,7 +390,7 @@ export const TOOLS = {
           acceptanceSuite: template.acceptance_suite,
           orderIndex: template.order_index,
           status: template.type === 'delivery' ? 'done' : 'pending',
-          assigneeId: args.assignee_id ?? ctx.session.student_id,
+          assigneeId: resolveStudentId(args.assignee_id) ?? ctx.session.student_id,
         };
       } else {
         payload = {
@@ -386,7 +400,7 @@ export const TOOLS = {
           description: args.description ?? '',
           acceptanceCriteria: args.acceptance_criteria ?? [],
           acceptanceSuite: args.acceptance_suite ?? 'baseline',
-          assigneeId: args.assignee_id ?? ctx.session.student_id,
+          assigneeId: resolveStudentId(args.assignee_id) ?? ctx.session.student_id,
         };
       }
       // 需求关联：仅接受本会话内存在的需求，避免伪造外键
@@ -426,7 +440,7 @@ export const TOOLS = {
     },
     async run(ctx, args) {
       const ticket = requireTicket(ctx, args.ticket_id);
-      const assigneeId = args.assignee_id ?? ctx.session.student_id;
+      const assigneeId = resolveStudentId(args.assignee_id) ?? ctx.session.student_id;
       ticketService.assignTicket(ticket.id, assigneeId);
       emitEvent({
         type: 'TICKET_ASSIGNED',
@@ -801,6 +815,10 @@ export const TOOLS = {
         if (runRow.status === 'infra_error' || runRow.status === 'timeout') {
           throw err.conflict('基础设施/超时问题不得计为通过', 'REVIEW_INFRA_BLOCKED');
         }
+        if (ticket.status === 'done') {
+          // 幂等：重复提交通过结论不报状态冲突
+          return ok({ ticket_id: ticket.id, status: 'done', run_id: runRow.id, already_accepted: true });
+        }
         if (ticket.status !== 'accepting') {
           throw err.conflict(`工单状态 ${ticket.status} 不可验收`, 'TICKET_STATE_INVALID');
         }
@@ -845,6 +863,11 @@ export const TOOLS = {
         return ok({ ticket_id: ticket.id, status: 'done', run_id: runRow.id });
       }
 
+      if (ticket.status === 'rework') {
+        // 幂等：create_bug_ticket 可能已把工单转入返工，重复 reject 不再报状态冲突
+        if (runRow.submission_id) submissionService.setSubmissionStatus(runRow.submission_id, 'rejected');
+        return ok({ ticket_id: ticket.id, status: 'rework', run_id: runRow.id, already_rejected: true });
+      }
       ticketService.transitionTicket(ticket.id, 'fail_acceptance', {
         role: 'system',
         actorId: 'qa',
