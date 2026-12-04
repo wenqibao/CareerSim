@@ -10,6 +10,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const backendRoot = path.resolve(here, '..');
 const workspaceRoot = path.resolve(backendRoot, '..');
 
+// 自测固定使用规则决策模式，保证确定性与可重复；真实模型验证见 tools/verify-model.mjs
+process.env.LLM_BASE_URL = '';
+process.env.LLM_API_KEY = '';
+process.env.LLM_MODEL = '';
 process.env.DB_PATH = 'data/repro-iss006.db';
 for (const suffix of ['', '-wal', '-shm']) {
   fs.rmSync(path.join(backendRoot, 'data', `repro-iss006.db${suffix}`), { force: true });

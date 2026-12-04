@@ -17,6 +17,7 @@
 | A-ISS-011 | A | 负责人 / B | 1.1.0 | 本机 | 新建会话后（未做任何提交）调用 `GET /sessions/{id}/evaluation` | 无证据维度应为「未评估」 | 「需求理解」按公式返回 `0`（`evaluated: true`，证据为未完成的工单编号） | `docs/evidence/api-samples.json` 的 `evaluation` 样本 | P3 | 建议加"无任何工单关闭且无提交 → null"的判定，但属评分规则口径变更，需负责人批准并升 `rules` 版本；本轮不改，交 B 评审 | OPEN |
 | A-ISS-012 | A | A | 1.1.0 | 本机 | 学员提交后轮询 `GET /jobs/{id}` | `data.job.result` 含 `run_id` 与统计 | 已回写 `submission_id/run_id/status/total/passed/failed` | B 在 `e941496` 独立复测 VERIFIED（`api-summary.json` 一致） | P3 | 已修复并经 B 复核，关闭 | CLOSED |
 | A-ISS-014 | B（ISS-B-B-20261204T064908Z-a7e163-01） | A | 1.1.0 | 本机 | 启动会话后查 PM 创建的 DEV-001 | `tickets.source_event_id` 应等于触发事件 ID | 修复前为 NULL（`create_ticket` 未传 `ctx.trigger.eventId`） | e2e 断言"PM 创建的工单记录来源事件"；B 在隔离版本验证 ok | P1 | 已在本提交修复（与 B 补丁等价）；待 B 对集成 SHA 复验 | FIXED |
+| A-ISS-015 | C（C-20261204T072421Z-2bfdd9 后沿用） | A | 1.1.0 | 本机 | 变更需求落地后查 `tickets.requirement_id` | 应等于触发 `REQUIREMENT_CHANGED` 的需求 ID | 修复前为 NULL（`create_ticket` 未传 `requirementId`） | e2e 断言"CHG-001 关联需求（requirement_id 与事件一致）"（76/76） | P2 | 已修复：PM 建单传入并校验需求属本会话；待 B 复验 | FIXED |
 
 ## 跨角色（C → A）
 

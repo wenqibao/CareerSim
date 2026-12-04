@@ -10,6 +10,10 @@ const backendRoot = path.resolve(here, '..');
 const workspaceRoot = path.resolve(backendRoot, '..');
 
 // 独立数据库，避免污染演示库
+// 自测固定使用规则决策模式，保证确定性与可重复；真实模型验证见 tools/verify-model.mjs
+process.env.LLM_BASE_URL = '';
+process.env.LLM_API_KEY = '';
+process.env.LLM_MODEL = '';
 process.env.DB_PATH = 'data/e2e.db';
 for (const suffix of ['', '-wal', '-shm']) {
   fs.rmSync(path.join(backendRoot, 'data', `e2e.db${suffix}`), { force: true });
@@ -246,7 +250,15 @@ tickets = await ticketsOf(sessionId, studentToken);
 check('DEV-001 验收通过', tickets.find((t) => t.code === 'DEV-001').status === 'done', tickets.find((t) => t.code === 'DEV-001').status);
 check('缺陷工单闭环为已完成', tickets.find((t) => t.id === bug1.id).status === 'done');
 check('PM 顺序派发 DEV-002', Boolean(tickets.find((t) => t.code === 'DEV-002')));
-check('客户 Agent 发布需求变更 CHG-001', Boolean(tickets.find((t) => t.code === 'CHG-001')));
+const chgTicket = tickets.find((t) => t.code === 'CHG-001');
+check('客户 Agent 发布需求变更 CHG-001', Boolean(chgTicket));
+const chgEvents = await api('GET', `/sessions/${sessionId}/events`, { token: studentToken });
+const changedEvent = (chgEvents.data.events ?? []).find((e) => e.type === 'REQUIREMENT_CHANGED');
+check(
+  'CHG-001 关联需求（requirement_id 与事件一致）',
+  Boolean(chgTicket?.requirement_id) && chgTicket.requirement_id === changedEvent?.payload?.requirement_id,
+  { ticket_requirement: chgTicket?.requirement_id ?? null, event_requirement: changedEvent?.payload?.requirement_id ?? null },
+);
 
 // ---------------------------------------------------------------- 6. 第二轮失败与修复
 step('第三轮：DEV-002 错误处理');

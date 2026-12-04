@@ -125,7 +125,7 @@ function pmPlan(state) {
     const existing = new Set(catalog.existing_ticket_codes ?? []);
     const code = payload.code ?? 'CHG-001';
     if (!existing.has(code) && !called(state, 'create_ticket')) {
-      return { tool: 'create_ticket', args: { template_code: code } };
+      return { tool: 'create_ticket', args: { template_code: code, requirement_id: payload.requirement_id ?? null } };
     }
     if (!called(state, 'send_notification')) {
       const created = resultOf(state, 'create_ticket');

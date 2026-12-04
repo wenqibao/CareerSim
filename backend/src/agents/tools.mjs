@@ -356,6 +356,7 @@ export const TOOLS = {
         acceptance_criteria: { type: 'array', items: { type: 'string' } },
         acceptance_suite: { type: 'string' },
         assignee_id: { type: 'string' },
+        requirement_id: { type: 'string', description: '关联需求 ID（变更工单必填）' },
       },
     },
     async run(ctx, args) {
@@ -388,11 +389,19 @@ export const TOOLS = {
           assigneeId: args.assignee_id ?? ctx.session.student_id,
         };
       }
+      // 需求关联：仅接受本会话内存在的需求，避免伪造外键
+      let requirementId = null;
+      if (args.requirement_id) {
+        const requirement = get('SELECT * FROM requirements WHERE id = ? AND session_id = ?', args.requirement_id, ctx.session.id);
+        if (!requirement) throw err.notFound(`需求不存在或不属于当前会话: ${args.requirement_id}`);
+        requirementId = requirement.id;
+      }
       const ticket = ticketService.createTicket({
         sessionId: ctx.session.id,
         createdBy: 'pm',
-        // 记录工单来源事件，满足 PDF 6/7/12 章的事件因果与工单溯源
+        // 记录工单来源事件与关联需求，满足 PDF 6/7/12 章的事件因果与需求追溯
         sourceEventId: ctx.trigger?.eventId ?? null,
+        requirementId,
         ...payload,
       });
       if (ticket.assignee_id) {
