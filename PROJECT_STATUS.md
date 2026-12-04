@@ -51,6 +51,7 @@
 
 ## 5. 给 B 的检查入口
 
+0. **先读 [docs/HANDOFF_TO_B.md](docs/HANDOFF_TO_B.md)**：交接范围、A 已验证/未验证清单、B-01~B-09 逐项落点、可直接复制的复现命令、缺陷定级与回交规则；
 1. 先跑 `node tools/init.mjs --reset` 与 `node tools/smoke.mjs`，确认环境与预置数据；
 2. 按 B-01~B-09 建立独立测试，**不要复用 A 的自测脚本作为验收证据**；
 3. 重点关注（A 自测未覆盖的部分）：

@@ -62,7 +62,6 @@ export const config = {
   },
   agent: {
     maxSteps: num('AGENT_MAX_STEPS', 12),
-    maxReworkAttempts: num('AGENT_MAX_REWORK_ATTEMPTS', 3),
     runTimeoutMs: num('AGENT_RUN_TIMEOUT_MS', 60000),
   },
   testing: {
