@@ -391,6 +391,8 @@ export const TOOLS = {
       const ticket = ticketService.createTicket({
         sessionId: ctx.session.id,
         createdBy: 'pm',
+        // 记录工单来源事件，满足 PDF 6/7/12 章的事件因果与工单溯源
+        sourceEventId: ctx.trigger?.eventId ?? null,
         ...payload,
       });
       if (ticket.assignee_id) {

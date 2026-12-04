@@ -5,7 +5,7 @@
 
 | 编号 | 发现角色 | 责任角色 | 版本 | 环境 | 复现步骤 | 预期 | 实际 | 证据 | 严重度 | 修复建议 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A-ISS-001 | A | A / 负责人 | 1.1.0 | 本机 | 启动后端后查看 `GET /api/v1/meta/config` | Agent 调用真实模型 | `model_mode=rule`，未配置 `LLM_*` | `/meta/config`、`agent_runs.mode` | P1 | 配置模型网关与密钥后由 B 复验模型路径；未复验前演示口径必须说明"规则模式" | OPEN |
+| A-ISS-001 | A / B | 负责人 / A | 1.1.0 | 本机 | `GET /api/v1/meta/config` 与 `agent_runs.mode` | Agent 真实模型调用 | B 在受控环境用 DeepSeek 完成 PM `mode=model`、4/4 工具、DEV-001 落库（B 请求 02）；A 侧仍无持续运行的模型配置 | B `model-evidence.json` | P0 门禁 | 负责人通过安全渠道给 A 配置；A 验证其余四类 Agent 并交因果链；B 复验 | PARTIAL |
 | A-ISS-002 | A | A | 1.1.0 | 本机 | 学员登录后调用 `GET /test-runs/{id}` | 隐藏用例名与消息不可见 | 已脱敏为 `hidden_case_#n` 且 message 为空 | e2e 断言"隐藏用例对学员脱敏" | P2 | 后续若新增文件/导出接口，需纳入同一脱敏规则并由 B 复核 | OPEN |
 | A-ISS-003 | A | A / 负责人 | 1.1.0 | 本机 | 审视 `src/testing/executor.mjs` 执行方式 | 容器级隔离或等效受限沙箱 | 使用 Node 权限模型与注入式隐藏用例；仍未限制网络系统调用 | `docs/A_TECH_DECISION.md` D-02 | P1 | 需负责人决定是否引入容器（部署机无 Docker）；当前场景无网络调用 | OPEN |
 | A-ISS-004 | A | A | 1.1.0 | 本机 | 进程崩溃时存在 `processing` 事件 | 重启后事件可恢复 | 已实现启动时将 `processing` 回置 `pending` 并重新调度 | `events.mjs startDispatcher` | P2 | 需 B 通过人为 kill 进程验证恢复行为 | OPEN |
@@ -16,6 +16,7 @@
 | A-ISS-009 | A / B | A | 1.1.0 | 本机 | 学员代码读取隐藏用例源码 | 学员侧任何通道都不可读 | 已改为 stdin fd 注入 + 清空 argv/execArgv + 源码移出可读路径 + TAP 移出运行目录 | **B 在 `ee317c7` 独立 marker 探针 VERIFIED**（argv/execArgv/stdin/上级与隐藏目录均无 marker）；`docs/evidence/isolation-check.txt` | P1 | 已修复并经 B 复核，关闭（仅覆盖隐藏源码通道，不代表 G22 通过） | CLOSED |
 | A-ISS-011 | A | 负责人 / B | 1.1.0 | 本机 | 新建会话后（未做任何提交）调用 `GET /sessions/{id}/evaluation` | 无证据维度应为「未评估」 | 「需求理解」按公式返回 `0`（`evaluated: true`，证据为未完成的工单编号） | `docs/evidence/api-samples.json` 的 `evaluation` 样本 | P3 | 建议加"无任何工单关闭且无提交 → null"的判定，但属评分规则口径变更，需负责人批准并升 `rules` 版本；本轮不改，交 B 评审 | OPEN |
 | A-ISS-012 | A | A | 1.1.0 | 本机 | 学员提交后轮询 `GET /jobs/{id}` | `data.job.result` 含 `run_id` 与统计 | 已回写 `submission_id/run_id/status/total/passed/failed` | B 在 `e941496` 独立复测 VERIFIED（`api-summary.json` 一致） | P3 | 已修复并经 B 复核，关闭 | CLOSED |
+| A-ISS-014 | B（ISS-B-B-20261204T064908Z-a7e163-01） | A | 1.1.0 | 本机 | 启动会话后查 PM 创建的 DEV-001 | `tickets.source_event_id` 应等于触发事件 ID | 修复前为 NULL（`create_ticket` 未传 `ctx.trigger.eventId`） | e2e 断言"PM 创建的工单记录来源事件"；B 在隔离版本验证 ok | P1 | 已在本提交修复（与 B 补丁等价）；待 B 对集成 SHA 复验 | FIXED |
 
 ## 跨角色（C → A）
 

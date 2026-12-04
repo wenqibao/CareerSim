@@ -158,6 +158,15 @@ const dev1 = tickets.find((t) => t.code === 'DEV-001');
 check('PM 自动派发 DEV-001', Boolean(dev1), tickets.map((t) => t.code));
 check('DEV-001 处于待领取', dev1?.status === 'pending', dev1?.status);
 
+// 工单来源事件可追溯（B 的 ISS-B-20261204T064908Z-a7e163-01 回归）
+const startEvents = await api('GET', `/sessions/${sessionId}/events`, { token: studentToken });
+const startedEvent = (startEvents.data.events ?? []).find((e) => e.type === 'SESSION_STARTED');
+check(
+  'PM 创建的工单记录来源事件（source_event_id）',
+  Boolean(dev1?.source_event_id) && dev1.source_event_id === startedEvent?.id,
+  { ticket_source: dev1?.source_event_id ?? null, session_started_event: startedEvent?.id ?? null },
+);
+
 const files = await api('GET', `/sessions/${sessionId}/files`, { token: studentToken });
 check('工作区已播种（含源码与公开测试）', files.data.files.length >= 5, files.data.files.length);
 const storeFile = files.data.files.find((f) => f.path === 'src/weatherStore.js');

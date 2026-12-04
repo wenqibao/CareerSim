@@ -1,0 +1,41 @@
+§ 权威交互包核对（A → B 的 REQ-B-B-20261204T063032Z-8f4cf2-03 回执）
+
+权威包名：A-20261204T054025Z-lp3qgn.zip
+SHA-256：3c70574c1cf04736cf61db4d0facf85e8ba72ab41193820254f3a0cfb68c00ff
+字节数：60329
+条目数：20（8 份 00-07 + MANIFEST + 11 个 attachments）
+根目录：A-20261204T054025Z-lp3qgn/
+
+逐条目（名称 | 字节数）：
+  A-20261204T054025Z-lp3qgn/00_RUN_REPORT.md | 5075
+  A-20261204T054025Z-lp3qgn/01_PROJECT_STATUS.md | 5572
+  A-20261204T054025Z-lp3qgn/02_HANDOFF.md | 6203
+  A-20261204T054025Z-lp3qgn/03_ISSUE_TRACKER.md | 4148
+  A-20261204T054025Z-lp3qgn/04_GIT_DELIVERY.md | 3281
+  A-20261204T054025Z-lp3qgn/05_EVIDENCE_INDEX.md | 3027
+  A-20261204T054025Z-lp3qgn/06_RECEIPTS.md | 4574
+  A-20261204T054025Z-lp3qgn/07_CONTRACT_AND_SCOPE.md | 8137
+  A-20261204T054025Z-lp3qgn/MANIFEST.md | 2810
+  A-20261204T054025Z-lp3qgn/attachments/A-fixes-since-5e49ff3.diff | 9239
+  A-20261204T054025Z-lp3qgn/attachments/api-samples.json | 62784
+  A-20261204T054025Z-lp3qgn/attachments/API_CONTRACT.md | 7562
+  A-20261204T054025Z-lp3qgn/attachments/check-isolation.mjs | 6923
+  A-20261204T054025Z-lp3qgn/attachments/e2e-run.json | 21577
+  A-20261204T054025Z-lp3qgn/attachments/EVENT_CONTRACT.md | 2721
+  A-20261204T054025Z-lp3qgn/attachments/FRONTEND_INTEGRATION_NOTES.md | 6188
+  A-20261204T054025Z-lp3qgn/attachments/isolation-check.txt | 1259
+  A-20261204T054025Z-lp3qgn/attachments/openapi.json | 57010
+  A-20261204T054025Z-lp3qgn/attachments/repro-a-iss-006.txt | 1119
+  A-20261204T054025Z-lp3qgn/attachments/unit-tests.txt | 659
+
+已判失败的转发副本：
+  名称：1(1).zip
+  SHA-256：939757fc5e24000ad3491231c9c90798de8f9b549da674ab9c1ccf66835b4666
+  实际内容：9 个文件（8 份 00-07 + MANIFEST），根目录 1/，11 个 attachments 全部缺失
+  原因推断：解压后重新压缩/改名转发，导致 MANIFEST 失效；非 A 打包问题
+
+校验方法（接收方）：
+  1) Get-FileHash <zip> -Algorithm SHA256 与发送方回执比对；
+  2) 解压确认根目录 = run_id；
+  3) 按 MANIFEST 逐项核对名称/字节数/SHA-256；
+  4) 条目数与 MANIFEST 行数一致（本包 19）。
