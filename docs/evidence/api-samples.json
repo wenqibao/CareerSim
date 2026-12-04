@@ -1,0 +1,1766 @@
+{
+  "generated_at": "2026-12-04T04:04:36.539Z",
+  "base_url": "http://127.0.0.1:21554/api/v1",
+  "api_prefix": "/api/v1",
+  "node_version": "v24.21.0",
+  "model_mode": "rule",
+  "session_id": "ses_ixlhtmbk",
+  "ticket_code": "DEV-001",
+  "sample_keys": [
+    "auth_login",
+    "auth_manager_login",
+    "auth_me",
+    "auth_required_401",
+    "role_forbidden_403",
+    "projects_list",
+    "session_create",
+    "session_start",
+    "tickets_list",
+    "ticket_claim",
+    "files_list",
+    "file_read",
+    "file_conflict_409",
+    "file_forbidden_403",
+    "files_diff",
+    "test_run_accepted_202",
+    "job_detail",
+    "test_run_detail",
+    "submission_accepted_202",
+    "tickets_after_failure",
+    "ticket_detail_bug",
+    "agents_status",
+    "agent_runs",
+    "events_timeline",
+    "messages",
+    "evaluation",
+    "student_profile",
+    "manager_dashboard",
+    "manager_tickets",
+    "manager_student_detail",
+    "meta_config",
+    "cors_login_with_origin",
+    "cors_health_other_port"
+  ],
+  "samples": {
+    "auth_login": {
+      "request": {
+        "method": "POST",
+        "path": "/auth/login",
+        "body": {
+          "username": "student01",
+          "password": "<redacted>"
+        },
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "access_token": "<redacted>",
+          "token_type": "Bearer",
+          "expires_in": 28800,
+          "expires_at": "2026-12-04T12:04:35.798Z",
+          "user": {
+            "id": "usr_0j57ub18",
+            "username": "student01",
+            "display_name": "学员一",
+            "role": "student",
+            "status": "active",
+            "created_at": "2026-12-04T04:04:35.615Z"
+          }
+        },
+        "request_id": "req_pisleqt2"
+      }
+    },
+    "auth_manager_login": {
+      "request": {
+        "method": "POST",
+        "path": "/auth/login",
+        "body": {
+          "username": "manager01",
+          "password": "<redacted>"
+        },
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "access_token": "<redacted>",
+          "token_type": "Bearer",
+          "expires_in": 28800,
+          "expires_at": "2026-12-04T12:04:35.834Z",
+          "user": {
+            "id": "usr_kbpan93z",
+            "username": "manager01",
+            "display_name": "实训经理",
+            "role": "manager",
+            "status": "active",
+            "created_at": "2026-12-04T04:04:35.615Z"
+          }
+        },
+        "request_id": "req_jw3i0ewa"
+      }
+    },
+    "auth_me": {
+      "request": {
+        "method": "GET",
+        "path": "/auth/me",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "user": {
+            "id": "usr_0j57ub18",
+            "username": "student01",
+            "display_name": "学员一",
+            "role": "student",
+            "status": "active",
+            "created_at": "2026-12-04T04:04:35.615Z"
+          }
+        },
+        "request_id": "req_y32zmy61"
+      }
+    },
+    "auth_required_401": {
+      "request": {
+        "method": "GET",
+        "path": "/sessions",
+        "body": null,
+        "origin": null
+      },
+      "status": 401,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": "AUTH_REQUIRED",
+        "message": "未认证或令牌已失效",
+        "data": null,
+        "details": null,
+        "request_id": "req_c4tbjok7"
+      }
+    },
+    "role_forbidden_403": {
+      "request": {
+        "method": "GET",
+        "path": "/manager/dashboard",
+        "body": null,
+        "origin": null
+      },
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": "AUTH_FORBIDDEN",
+        "message": "当前角色无权访问该接口",
+        "data": null,
+        "details": null,
+        "request_id": "req_ef71or6w"
+      }
+    },
+    "projects_list": {
+      "request": {
+        "method": "GET",
+        "path": "/projects",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "projects": [
+            {
+              "id": "prj_s65m4hce",
+              "code": "WEATHER-CONSOLE",
+              "name": "企业天气查询系统维护",
+              "description": "某企业对外天气查询服务的前端状态层维护项目。系统已上线，历史代码存在异步竞态与错误处理缺陷，需要通过工单化维护流程完成修复、变更与交付。",
+              "domain": "software",
+              "scenario_key": "weather-console",
+              "mode": "baseline",
+              "status": "active",
+              "created_at": "2026-12-04T04:04:35.615Z",
+              "template_count": 4
+            }
+          ]
+        },
+        "request_id": "req_gznr3fon"
+      }
+    },
+    "session_create": {
+      "request": {
+        "method": "POST",
+        "path": "/sessions",
+        "body": {
+          "project_id": "prj_s65m4hce",
+          "mode": "training"
+        },
+        "origin": null
+      },
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "created",
+        "data": {
+          "session": {
+            "id": "ses_ixlhtmbk",
+            "project_id": "prj_s65m4hce",
+            "student_id": "usr_0j57ub18",
+            "manager_id": null,
+            "mode": "training",
+            "status": "created",
+            "phase": "setup",
+            "started_at": null,
+            "completed_at": null,
+            "created_at": "2026-12-04T04:04:35.863Z"
+          },
+          "project": {
+            "id": "prj_s65m4hce",
+            "code": "WEATHER-CONSOLE",
+            "name": "企业天气查询系统维护",
+            "description": "某企业对外天气查询服务的前端状态层维护项目。系统已上线，历史代码存在异步竞态与错误处理缺陷，需要通过工单化维护流程完成修复、变更与交付。",
+            "domain": "software",
+            "scenario_key": "weather-console",
+            "mode": "baseline",
+            "status": "active",
+            "created_at": "2026-12-04T04:04:35.615Z"
+          }
+        },
+        "request_id": "req_lf7a4cq8"
+      }
+    },
+    "session_start": {
+      "request": {
+        "method": "POST",
+        "path": "/sessions/ses_ixlhtmbk/start",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "session": {
+            "id": "ses_ixlhtmbk",
+            "project_id": "prj_s65m4hce",
+            "student_id": "usr_0j57ub18",
+            "manager_id": null,
+            "mode": "training",
+            "status": "running",
+            "phase": "development",
+            "started_at": "2026-12-04T04:04:35.885Z",
+            "completed_at": null,
+            "created_at": "2026-12-04T04:04:35.863Z"
+          },
+          "progress": {
+            "session_id": "ses_ixlhtmbk",
+            "tickets_total": 0,
+            "tickets_by_status": {},
+            "required_total": 0,
+            "required_done": 0,
+            "completion_percent": 0,
+            "test_runs_total": 0,
+            "test_runs_passed": 0,
+            "submissions_total": 0,
+            "files_total": 6,
+            "files_changed": 0,
+            "events_total": 1,
+            "last_event_at": "2026-12-04T04:04:35.887Z"
+          }
+        },
+        "request_id": "req_atfmz0lg"
+      }
+    },
+    "tickets_list": {
+      "request": {
+        "method": "GET",
+        "path": "/sessions/ses_ixlhtmbk/tickets",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "tickets": [
+            {
+              "id": "tkt_tmt80qs9",
+              "session_id": "ses_ixlhtmbk",
+              "code": "DEV-001",
+              "title": "修复城市快速切换时的晚到响应覆盖问题",
+              "type": "development",
+              "priority": "P0",
+              "status": "pending",
+              "description": "用户反馈：连续切换城市时，页面偶尔显示上一个城市的数据。经初步排查，查询请求的响应返回顺序与发起顺序不一致，状态层未做请求归属校验。请在不改变公开接口的前提下修复该问题。",
+              "acceptance_criteria": [
+                "连续切换城市时，最终展示最后一次请求的城市与天气",
+                "旧请求晚到不得覆盖最新结果，旧请求失败不得污染最新状态",
+                "公开接口 createWeatherStore 的返回结构保持不变",
+                "既有正常查询流程（回归用例）保持通过"
+              ],
+              "acceptance_suite": "race",
+              "parent_ticket_id": null,
+              "requirement_id": null,
+              "source_event_id": null,
+              "assignee_id": "usr_0j57ub18",
+              "created_by": "pm",
+              "created_at": "2026-12-04T04:04:35.904Z",
+              "updated_at": "2026-12-04T04:04:35.904Z",
+              "claimed_at": null,
+              "closed_at": null,
+              "order_index": 10
+            }
+          ]
+        },
+        "request_id": "req_6n6p29u0"
+      }
+    },
+    "ticket_claim": {
+      "request": {
+        "method": "POST",
+        "path": "/tickets/tkt_tmt80qs9/claim",
+        "body": {},
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "ticket": {
+            "id": "tkt_tmt80qs9",
+            "session_id": "ses_ixlhtmbk",
+            "code": "DEV-001",
+            "title": "修复城市快速切换时的晚到响应覆盖问题",
+            "type": "development",
+            "priority": "P0",
+            "status": "in_progress",
+            "description": "用户反馈：连续切换城市时，页面偶尔显示上一个城市的数据。经初步排查，查询请求的响应返回顺序与发起顺序不一致，状态层未做请求归属校验。请在不改变公开接口的前提下修复该问题。",
+            "acceptance_criteria": [
+              "连续切换城市时，最终展示最后一次请求的城市与天气",
+              "旧请求晚到不得覆盖最新结果，旧请求失败不得污染最新状态",
+              "公开接口 createWeatherStore 的返回结构保持不变",
+              "既有正常查询流程（回归用例）保持通过"
+            ],
+            "acceptance_suite": "race",
+            "parent_ticket_id": null,
+            "requirement_id": null,
+            "source_event_id": null,
+            "assignee_id": "usr_0j57ub18",
+            "created_by": "pm",
+            "created_at": "2026-12-04T04:04:35.904Z",
+            "updated_at": "2026-12-04T04:04:35.939Z",
+            "claimed_at": "2026-12-04T04:04:35.939Z",
+            "closed_at": null,
+            "order_index": 10
+          }
+        },
+        "request_id": "req_aln8l6oo"
+      }
+    },
+    "files_list": {
+      "request": {
+        "method": "GET",
+        "path": "/sessions/ses_ixlhtmbk/files",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "workspace_version": "wv-6-7f408ee40ca9",
+          "files": [
+            {
+              "id": "fil_irhlyyj5",
+              "path": "README.md",
+              "language": "markdown",
+              "version": 1,
+              "size": 1441,
+              "changed": false,
+              "updated_at": "2026-12-04T04:04:35.881Z"
+            },
+            {
+              "id": "fil_q5u2xzer",
+              "path": "src/cityCatalog.js",
+              "language": "javascript",
+              "version": 1,
+              "size": 751,
+              "changed": false,
+              "updated_at": "2026-12-04T04:04:35.881Z"
+            },
+            {
+              "id": "fil_agd0if0w",
+              "path": "src/formatter.js",
+              "language": "javascript",
+              "version": 1,
+              "size": 618,
+              "changed": false,
+              "updated_at": "2026-12-04T04:04:35.881Z"
+            },
+            {
+              "id": "fil_aq26wzba",
+              "path": "src/weatherClient.js",
+              "language": "javascript",
+              "version": 1,
+              "size": 1292,
+              "changed": false,
+              "updated_at": "2026-12-04T04:04:35.881Z"
+            },
+            {
+              "id": "fil_8x8z66jq",
+              "path": "src/weatherStore.js",
+              "language": "javascript",
+              "version": 1,
+              "size": 1253,
+              "changed": false,
+              "updated_at": "2026-12-04T04:04:35.881Z"
+            },
+            {
+              "id": "fil_hpcz59qp",
+              "path": "tests/public/weatherStore.test.js",
+              "language": "javascript",
+              "version": 1,
+              "size": 1535,
+              "changed": false,
+              "updated_at": "2026-12-04T04:04:35.881Z"
+            }
+          ]
+        },
+        "request_id": "req_zbha26fz"
+      }
+    },
+    "file_read": {
+      "request": {
+        "method": "GET",
+        "path": "/sessions/ses_ixlhtmbk/files/fil_8x8z66jq",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "file": {
+            "id": "fil_8x8z66jq",
+            "path": "src/weatherStore.js",
+            "language": "javascript",
+            "version": 1,
+            "size": 1253,
+            "changed": false,
+            "updated_at": "2026-12-04T04:04:35.881Z",
+            "content": "// 天气查询状态仓库：负责发起查询并把结果写入 UI 状态。\r\n// 约定（前端与测试共同依赖，修改需走变更流程）：\r\n//   createWeatherStore({ client }) -> { state, query(cityId), clearError(), retryLast() }\r\n//   state = { city, weather, loading, error, history }\r\n//   query() 始终 resolve，业务错误记录在 state.error 上，不抛给调用方。\r\nimport { WeatherClient } from './weatherClient.js';\r\n\r\nexport function createWeatherStore({ client = new WeatherClient() } = {}) {\r\n  const state = {\r\n    city: null,\r\n    weather: null,\r\n    loading: false,\r\n    error: null,\r\n    history: [],\r\n  };\r\n\r\n  async function query(cityId) {\r\n    state.loading = true;\r\n    state.error = null;\r\n    try {\r\n      const weather = await client.fetchWeather(cityId);\r\n      state.city = weather.city;\r\n      state.weather = weather;\r\n      state.loading = false;\r\n      return state;\r\n    } catch (error) {\r\n      state.error = {\r\n        code: error.code ?? 'UNKNOWN',\r\n        message: '加载失败',\r\n        retryable: true,\r\n      };\r\n      return state;\r\n    }\r\n  }\r\n\r\n  function clearError() {\r\n    state.error = null;\r\n  }\r\n\r\n  return { state, query, clearError };\r\n}\r\n\r\nexport default createWeatherStore;\r\n",
+            "original_content": "// 天气查询状态仓库：负责发起查询并把结果写入 UI 状态。\r\n// 约定（前端与测试共同依赖，修改需走变更流程）：\r\n//   createWeatherStore({ client }) -> { state, query(cityId), clearError(), retryLast() }\r\n//   state = { city, weather, loading, error, history }\r\n//   query() 始终 resolve，业务错误记录在 state.error 上，不抛给调用方。\r\nimport { WeatherClient } from './weatherClient.js';\r\n\r\nexport function createWeatherStore({ client = new WeatherClient() } = {}) {\r\n  const state = {\r\n    city: null,\r\n    weather: null,\r\n    loading: false,\r\n    error: null,\r\n    history: [],\r\n  };\r\n\r\n  async function query(cityId) {\r\n    state.loading = true;\r\n    state.error = null;\r\n    try {\r\n      const weather = await client.fetchWeather(cityId);\r\n      state.city = weather.city;\r\n      state.weather = weather;\r\n      state.loading = false;\r\n      return state;\r\n    } catch (error) {\r\n      state.error = {\r\n        code: error.code ?? 'UNKNOWN',\r\n        message: '加载失败',\r\n        retryable: true,\r\n      };\r\n      return state;\r\n    }\r\n  }\r\n\r\n  function clearError() {\r\n    state.error = null;\r\n  }\r\n\r\n  return { state, query, clearError };\r\n}\r\n\r\nexport default createWeatherStore;\r\n",
+            "read_only": false
+          }
+        },
+        "request_id": "req_ypaynjb6"
+      }
+    },
+    "file_conflict_409": {
+      "request": {
+        "method": "PUT",
+        "path": "/sessions/ses_ixlhtmbk/files/fil_8x8z66jq",
+        "body": {
+          "content": "// stale",
+          "base_version": 999
+        },
+        "origin": null
+      },
+      "status": 409,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": "FILE_VERSION_CONFLICT",
+        "message": "文件已被更新，请先拉取最新版本",
+        "data": null,
+        "details": {
+          "expected_version": 1,
+          "provided_version": 999,
+          "current_content": "// 天气查询状态仓库：负责发起查询并把结果写入 UI 状态。\r\n// 约定（前端与测试共同依赖，修改需走变更流程）：\r\n//   createWeatherStore({ client }) -> { state, query(cityId), clearError(), retryLast() }\r\n//   state = { city, weather, loading, error, history }\r\n//   query() 始终 resolve，业务错误记录在 state.error 上，不抛给调用方。\r\nimport { WeatherClient } from './weatherClient.js';\r\n\r\nexport function createWeatherStore({ client = new WeatherClient() } = {}) {\r\n  const state = {\r\n    city: null,\r\n    weather: null,\r\n    loading: false,\r\n    error: null,\r\n    history: [],\r\n  };\r\n\r\n  async function query(cityId) {\r\n    state.loading = true;\r\n    state.error = null;\r\n    try {\r\n      const weather = await client.fetchWeather(cityId);\r\n      state.city = weather.city;\r\n      state.weather = weather;\r\n      state.loading = false;\r\n      return state;\r\n    } catch (error) {\r\n      state.error = {\r\n        code: error.code ?? 'UNKNOWN',\r\n        message: '加载失败',\r\n        retryable: true,\r\n      };\r\n      return state;\r\n    }\r\n  }\r\n\r\n  function clearError() {\r\n    state.error = null;\r\n  }\r\n\r\n  return { state, query, clearError };\r\n}\r\n\r\nexport default createWeatherStore;\r\n"
+        },
+        "request_id": "req_2pssmpc3"
+      }
+    },
+    "file_forbidden_403": {
+      "request": {
+        "method": "PUT",
+        "path": "/sessions/ses_ixlhtmbk/files/fil_hpcz59qp",
+        "body": {
+          "content": "// hack",
+          "base_version": 1
+        },
+        "origin": null
+      },
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": "AUTH_FORBIDDEN",
+        "message": "测试文件为受信任资产，学员不可修改",
+        "data": null,
+        "details": null,
+        "request_id": "req_pgcheq41"
+      }
+    },
+    "files_diff": {
+      "request": {
+        "method": "GET",
+        "path": "/sessions/ses_ixlhtmbk/diff",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "session_id": "ses_ixlhtmbk",
+          "workspace_version": "wv-6-7f408ee40ca9",
+          "files": []
+        },
+        "request_id": "req_zzen5l7w"
+      }
+    },
+    "test_run_accepted_202": {
+      "request": {
+        "method": "POST",
+        "path": "/sessions/ses_ixlhtmbk/test-runs",
+        "body": {
+          "suite": "public"
+        },
+        "origin": null
+      },
+      "status": 202,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "accepted",
+        "data": {
+          "job_id": "job_dw041yxk",
+          "status": "queued",
+          "poll": "/api/v1/jobs/job_dw041yxk"
+        },
+        "request_id": "req_tmx846r4"
+      }
+    },
+    "job_detail": {
+      "request": {
+        "method": "GET",
+        "path": "/jobs/job_dw041yxk",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "job": {
+            "id": "job_dw041yxk",
+            "type": "PUBLIC_TEST",
+            "status": "succeeded",
+            "session_id": "ses_ixlhtmbk",
+            "ref_type": "session",
+            "ref_id": "ses_ixlhtmbk",
+            "result": {
+              "run_id": "trn_h041vjvw",
+              "status": "passed",
+              "total": 3,
+              "passed": 3,
+              "failed": 0
+            },
+            "error": null,
+            "created_at": "2026-12-04T04:04:35.971Z",
+            "updated_at": "2026-12-04T04:04:36.097Z",
+            "finished_at": "2026-12-04T04:04:36.097Z"
+          }
+        },
+        "request_id": "req_9m3be6lo"
+      }
+    },
+    "test_run_detail": {
+      "request": {
+        "method": "GET",
+        "path": "/test-runs/trn_h041vjvw",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "run": {
+            "id": "trn_h041vjvw",
+            "session_id": "ses_ixlhtmbk",
+            "ticket_id": null,
+            "submission_id": null,
+            "kind": "public",
+            "suite": "public",
+            "status": "passed",
+            "total": 3,
+            "passed": 3,
+            "failed": 0,
+            "duration_ms": 113,
+            "output_excerpt": "",
+            "error_kind": null,
+            "workspace_version": null,
+            "started_at": "2026-12-04T04:04:35.980Z",
+            "finished_at": "2026-12-04T04:04:36.094Z",
+            "created_at": "2026-12-04T04:04:35.978Z",
+            "created_by": "usr_0j57ub18",
+            "results": [
+              {
+                "id": "res_fqnvxg99",
+                "run_id": "trn_h041vjvw",
+                "suite": "public",
+                "case_name": "查询成功后 loading 复位",
+                "status": "pass",
+                "duration_ms": 0,
+                "message": "",
+                "hidden": false
+              },
+              {
+                "id": "res_62dp2bra",
+                "run_id": "trn_h041vjvw",
+                "suite": "public",
+                "case_name": "查询成功后返回城市与天气数据",
+                "status": "pass",
+                "duration_ms": 1,
+                "message": "",
+                "hidden": false
+              },
+              {
+                "id": "res_syjp8ue8",
+                "run_id": "trn_h041vjvw",
+                "suite": "public",
+                "case_name": "查询进行中 loading 为 true",
+                "status": "pass",
+                "duration_ms": 0,
+                "message": "",
+                "hidden": false
+              }
+            ]
+          }
+        },
+        "request_id": "req_gdava4tf"
+      }
+    },
+    "submission_accepted_202": {
+      "request": {
+        "method": "POST",
+        "path": "/sessions/ses_ixlhtmbk/submissions",
+        "body": {
+          "ticket_id": "tkt_tmt80qs9",
+          "summary": "契约样本采集：提交当前工作区用于记录响应结构。"
+        },
+        "origin": null
+      },
+      "status": 202,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "accepted",
+        "data": {
+          "submission": {
+            "id": "sub_ar3tvv13",
+            "session_id": "ses_ixlhtmbk",
+            "ticket_id": "tkt_tmt80qs9",
+            "workspace_version": "wv-6-7f408ee40ca9",
+            "summary": "契约样本采集：提交当前工作区用于记录响应结构。",
+            "status": "submitted",
+            "test_run_id": null,
+            "attempt": 1,
+            "created_at": "2026-12-04T04:04:36.125Z"
+          },
+          "job_id": "job_dglqe6ra",
+          "poll": "/api/v1/jobs/job_dglqe6ra"
+        },
+        "request_id": "req_zbyh7wc1"
+      }
+    },
+    "tickets_after_failure": {
+      "request": {
+        "method": "GET",
+        "path": "/sessions/ses_ixlhtmbk/tickets",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "tickets": [
+            {
+              "id": "tkt_ubt48fmd",
+              "session_id": "ses_ixlhtmbk",
+              "code": "BUG-001",
+              "title": "缺陷：异步竞态：旧响应覆盖最新状态（H1 连续切换城市时最终展示最后一次请求的城市；H2 旧请求晚返回不得覆盖最新天气数据；H3 旧请求失败不得影响最新查询结果）",
+              "type": "bug",
+              "priority": "P0",
+              "status": "pending",
+              "description": "异步竞态：旧响应覆盖最新状态（H1 连续切换城市时最终展示最后一次请求的城市；H2 旧请求晚返回不得覆盖最新天气数据；H3 旧请求失败不得影响最新查询结果）\n\n证据：测试运行 trn_efljqala：失败 3 个用例，影响文件 未识别\n父工单：DEV-001",
+              "acceptance_criteria": [
+                "复现的失败用例必须通过",
+                "回归用例保持通过",
+                "提交说明需说明根因与修复方式",
+                "返工后须保持回归用例通过"
+              ],
+              "acceptance_suite": "race",
+              "parent_ticket_id": "tkt_tmt80qs9",
+              "requirement_id": null,
+              "source_event_id": "evt_keu6tpjy",
+              "assignee_id": "usr_0j57ub18",
+              "created_by": "qa",
+              "created_at": "2026-12-04T04:04:36.399Z",
+              "updated_at": "2026-12-04T04:04:36.423Z",
+              "claimed_at": null,
+              "closed_at": null,
+              "order_index": -1
+            },
+            {
+              "id": "tkt_tmt80qs9",
+              "session_id": "ses_ixlhtmbk",
+              "code": "DEV-001",
+              "title": "修复城市快速切换时的晚到响应覆盖问题",
+              "type": "development",
+              "priority": "P0",
+              "status": "rework",
+              "description": "用户反馈：连续切换城市时，页面偶尔显示上一个城市的数据。经初步排查，查询请求的响应返回顺序与发起顺序不一致，状态层未做请求归属校验。请在不改变公开接口的前提下修复该问题。",
+              "acceptance_criteria": [
+                "连续切换城市时，最终展示最后一次请求的城市与天气",
+                "旧请求晚到不得覆盖最新结果，旧请求失败不得污染最新状态",
+                "公开接口 createWeatherStore 的返回结构保持不变",
+                "既有正常查询流程（回归用例）保持通过"
+              ],
+              "acceptance_suite": "race",
+              "parent_ticket_id": null,
+              "requirement_id": null,
+              "source_event_id": null,
+              "assignee_id": "usr_0j57ub18",
+              "created_by": "pm",
+              "created_at": "2026-12-04T04:04:35.904Z",
+              "updated_at": "2026-12-04T04:04:36.401Z",
+              "claimed_at": "2026-12-04T04:04:35.939Z",
+              "closed_at": null,
+              "order_index": 10
+            }
+          ]
+        },
+        "request_id": "req_ff1gx3vi"
+      }
+    },
+    "ticket_detail_bug": {
+      "request": {
+        "method": "GET",
+        "path": "/tickets/tkt_ubt48fmd",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "ticket": {
+            "id": "tkt_ubt48fmd",
+            "session_id": "ses_ixlhtmbk",
+            "code": "BUG-001",
+            "title": "缺陷：异步竞态：旧响应覆盖最新状态（H1 连续切换城市时最终展示最后一次请求的城市；H2 旧请求晚返回不得覆盖最新天气数据；H3 旧请求失败不得影响最新查询结果）",
+            "type": "bug",
+            "priority": "P0",
+            "status": "pending",
+            "description": "异步竞态：旧响应覆盖最新状态（H1 连续切换城市时最终展示最后一次请求的城市；H2 旧请求晚返回不得覆盖最新天气数据；H3 旧请求失败不得影响最新查询结果）\n\n证据：测试运行 trn_efljqala：失败 3 个用例，影响文件 未识别\n父工单：DEV-001",
+            "acceptance_criteria": [
+              "复现的失败用例必须通过",
+              "回归用例保持通过",
+              "提交说明需说明根因与修复方式",
+              "返工后须保持回归用例通过"
+            ],
+            "acceptance_suite": "race",
+            "parent_ticket_id": "tkt_tmt80qs9",
+            "requirement_id": null,
+            "source_event_id": "evt_keu6tpjy",
+            "assignee_id": "usr_0j57ub18",
+            "created_by": "qa",
+            "created_at": "2026-12-04T04:04:36.399Z",
+            "updated_at": "2026-12-04T04:04:36.423Z",
+            "claimed_at": null,
+            "closed_at": null,
+            "order_index": -1
+          },
+          "latest_submission": null
+        },
+        "request_id": "req_ndjh9vsd"
+      }
+    },
+    "agents_status": {
+      "request": {
+        "method": "GET",
+        "path": "/sessions/ses_ixlhtmbk/agents",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "agents": [
+            {
+              "key": "customer",
+              "name": "客户需求 Agent",
+              "title": "CustomerAgent",
+              "goal": "依据项目阶段与已完成工单提出需求或变更，不生成无法验收的任务",
+              "tools": [
+                "get_project_state",
+                "get_available_requirements",
+                "create_requirement",
+                "clarify_requirement",
+                "send_business_feedback"
+              ],
+              "status": "idle",
+              "mode": "rule",
+              "last_run": null,
+              "total_runs": 0
+            },
+            {
+              "key": "pm",
+              "name": "项目经理 Agent",
+              "title": "ProjectManagerAgent",
+              "goal": "把需求转化为可执行工单，负责分配、优先级、返工、进度与后续训练",
+              "tools": [
+                "get_student_profile",
+                "get_task_catalog",
+                "create_ticket",
+                "assign_ticket",
+                "update_ticket",
+                "create_rework_ticket",
+                "recommend_next_task",
+                "send_notification"
+              ],
+              "status": "succeeded",
+              "mode": "rule",
+              "last_run": {
+                "id": "run_h95p9zjl",
+                "trigger_type": "BUG_CREATED",
+                "status": "succeeded",
+                "steps": 3,
+                "started_at": "2026-12-04T04:04:36.417Z",
+                "finished_at": "2026-12-04T04:04:36.436Z"
+              },
+              "total_runs": 2
+            },
+            {
+              "key": "mentor",
+              "name": "技术导师 Agent",
+              "title": "MentorAgent",
+              "goal": "基于授权代码、差异与测试证据提供分级技术指导，不代写完整实现",
+              "tools": [
+                "read_project_file",
+                "get_code_diff",
+                "get_test_summary",
+                "get_student_actions",
+                "search_knowledge",
+                "provide_hint"
+              ],
+              "status": "idle",
+              "mode": "rule",
+              "last_run": null,
+              "total_runs": 0
+            },
+            {
+              "key": "qa",
+              "name": "测试工程师 Agent",
+              "title": "QAEngineerAgent",
+              "goal": "针对提交快照执行真实测试，分析失败并创建缺陷工单或提交验收结论",
+              "tools": [
+                "get_submission",
+                "select_test_suite",
+                "run_tests",
+                "get_test_output",
+                "analyze_failure",
+                "create_bug_ticket",
+                "submit_review"
+              ],
+              "status": "succeeded",
+              "mode": "rule",
+              "last_run": {
+                "id": "run_ohob024c",
+                "trigger_type": "TEST_FAILED",
+                "status": "succeeded",
+                "steps": 3,
+                "started_at": "2026-12-04T04:04:36.390Z",
+                "finished_at": "2026-12-04T04:04:36.410Z"
+              },
+              "total_runs": 2
+            },
+            {
+              "key": "evaluator",
+              "name": "岗位能力评估 Agent",
+              "title": "SkillEvaluatorAgent",
+              "goal": "基于真实工单、提交、测试与行为数据计算能力画像，缺证据维度标记未评估",
+              "tools": [
+                "get_training_history",
+                "get_test_evidence",
+                "calculate_skill_scores",
+                "update_skill_profile",
+                "generate_skill_report",
+                "recommend_training"
+              ],
+              "status": "idle",
+              "mode": "rule",
+              "last_run": null,
+              "total_runs": 0
+            }
+          ],
+          "model_mode": "rule",
+          "note": "当前未配置模型，Agent 以规则模式运行（决策依据真实数据，界面与日志标注 mode=rule）"
+        },
+        "request_id": "req_zdrxucq8"
+      }
+    },
+    "agent_runs": {
+      "request": {
+        "method": "GET",
+        "path": "/sessions/ses_ixlhtmbk/agent-runs",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "runs": [
+            {
+              "id": "run_h95p9zjl",
+              "session_id": "ses_ixlhtmbk",
+              "agent": "pm",
+              "trigger_event_id": "evt_fl9jh4z0",
+              "trigger_type": "BUG_CREATED",
+              "mode": "rule",
+              "status": "succeeded",
+              "steps": 3,
+              "input_summary": "BUG_CREATED {\"bug_ticket_id\":\"tkt_ubt48fmd\",\"code\":\"BUG-001\",\"parent_ticket_id\":\"tkt_tmt80qs9\",\"parent_code\":\"DEV-001\",\"summary\":\"异步竞态：旧响应覆盖最新状态（H1 连续切换城市时最终展示最后一次请求的城市；H2 旧请求晚返回不得覆盖最新天气数据；H3 旧请求失败不得影响最新查询结果）\",\"r",
+              "output_summary": "返工已安排",
+              "error": null,
+              "started_at": "2026-12-04T04:04:36.417Z",
+              "finished_at": "2026-12-04T04:04:36.436Z"
+            },
+            {
+              "id": "run_ohob024c",
+              "session_id": "ses_ixlhtmbk",
+              "agent": "qa",
+              "trigger_event_id": "evt_keu6tpjy",
+              "trigger_type": "TEST_FAILED",
+              "mode": "rule",
+              "status": "succeeded",
+              "steps": 3,
+              "input_summary": "TEST_FAILED {\"run_id\":\"trn_efljqala\",\"submission_id\":\"sub_ar3tvv13\",\"ticket_id\":\"tkt_tmt80qs9\",\"failed\":3,\"total\":6}",
+              "output_summary": "缺陷工单已创建并转返工",
+              "error": null,
+              "started_at": "2026-12-04T04:04:36.390Z",
+              "finished_at": "2026-12-04T04:04:36.410Z"
+            },
+            {
+              "id": "run_sadn1yxr",
+              "session_id": "ses_ixlhtmbk",
+              "agent": "qa",
+              "trigger_event_id": "evt_x031385o",
+              "trigger_type": "CODE_SUBMITTED",
+              "mode": "rule",
+              "status": "succeeded",
+              "steps": 5,
+              "input_summary": "CODE_SUBMITTED {\"submission_id\":\"sub_ar3tvv13\",\"ticket_id\":\"tkt_tmt80qs9\",\"attempt\":1}",
+              "output_summary": "真实测试失败（失败 3 个用例），转缺陷分析",
+              "error": null,
+              "started_at": "2026-12-04T04:04:36.140Z",
+              "finished_at": "2026-12-04T04:04:36.382Z"
+            },
+            {
+              "id": "run_wcgqlsh5",
+              "session_id": "ses_ixlhtmbk",
+              "agent": "pm",
+              "trigger_event_id": "evt_674aur34",
+              "trigger_type": "SESSION_STARTED",
+              "mode": "rule",
+              "status": "succeeded",
+              "steps": 4,
+              "input_summary": "SESSION_STARTED {\"student_id\":\"usr_0j57ub18\",\"actor_id\":\"usr_0j57ub18\"}",
+              "output_summary": "首个工单已创建并派发",
+              "error": null,
+              "started_at": "2026-12-04T04:04:35.896Z",
+              "finished_at": "2026-12-04T04:04:35.917Z"
+            }
+          ]
+        },
+        "request_id": "req_kv5a94pw"
+      }
+    },
+    "events_timeline": {
+      "request": {
+        "method": "GET",
+        "path": "/sessions/ses_ixlhtmbk/events",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "events": [
+            {
+              "id": "evt_674aur34",
+              "type": "SESSION_STARTED",
+              "ticket_id": null,
+              "status": "done",
+              "attempts": 1,
+              "parent_event_id": null,
+              "payload": {
+                "student_id": "usr_0j57ub18",
+                "actor_id": "usr_0j57ub18"
+              },
+              "error": null,
+              "created_at": "2026-12-04T04:04:35.887Z",
+              "processed_at": "2026-12-04T04:04:35.919Z"
+            },
+            {
+              "id": "evt_wqi1yhua",
+              "type": "TICKET_ASSIGNED",
+              "ticket_id": "tkt_tmt80qs9",
+              "status": "done",
+              "attempts": 1,
+              "parent_event_id": null,
+              "payload": {
+                "ticket_id": "tkt_tmt80qs9",
+                "code": "DEV-001",
+                "assignee_id": "usr_0j57ub18"
+              },
+              "error": null,
+              "created_at": "2026-12-04T04:04:35.906Z",
+              "processed_at": "2026-12-04T04:04:35.924Z"
+            },
+            {
+              "id": "evt_x031385o",
+              "type": "CODE_SUBMITTED",
+              "ticket_id": "tkt_tmt80qs9",
+              "status": "done",
+              "attempts": 1,
+              "parent_event_id": null,
+              "payload": {
+                "submission_id": "sub_ar3tvv13",
+                "ticket_id": "tkt_tmt80qs9",
+                "attempt": 1
+              },
+              "error": null,
+              "created_at": "2026-12-04T04:04:36.131Z",
+              "processed_at": "2026-12-04T04:04:36.385Z"
+            },
+            {
+              "id": "evt_keu6tpjy",
+              "type": "TEST_FAILED",
+              "ticket_id": "tkt_tmt80qs9",
+              "status": "done",
+              "attempts": 1,
+              "parent_event_id": "evt_x031385o",
+              "payload": {
+                "run_id": "trn_efljqala",
+                "submission_id": "sub_ar3tvv13",
+                "ticket_id": "tkt_tmt80qs9",
+                "failed": 3,
+                "total": 6
+              },
+              "error": null,
+              "created_at": "2026-12-04T04:04:36.384Z",
+              "processed_at": "2026-12-04T04:04:36.412Z"
+            },
+            {
+              "id": "evt_fl9jh4z0",
+              "type": "BUG_CREATED",
+              "ticket_id": "tkt_ubt48fmd",
+              "status": "done",
+              "attempts": 1,
+              "parent_event_id": null,
+              "payload": {
+                "bug_ticket_id": "tkt_ubt48fmd",
+                "code": "BUG-001",
+                "parent_ticket_id": "tkt_tmt80qs9",
+                "parent_code": "DEV-001",
+                "summary": "异步竞态：旧响应覆盖最新状态（H1 连续切换城市时最终展示最后一次请求的城市；H2 旧请求晚返回不得覆盖最新天气数据；H3 旧请求失败不得影响最新查询结果）",
+                "run_id": "trn_efljqala"
+              },
+              "error": null,
+              "created_at": "2026-12-04T04:04:36.403Z",
+              "processed_at": "2026-12-04T04:04:36.438Z"
+            }
+          ],
+          "actions": [
+            {
+              "action": "SESSION_STARTED",
+              "target_type": "session",
+              "target_id": "ses_ixlhtmbk",
+              "detail": {},
+              "created_at": "2026-12-04T04:04:35.889Z"
+            },
+            {
+              "action": "TICKET_CLAIMED",
+              "target_type": "ticket",
+              "target_id": "tkt_tmt80qs9",
+              "detail": {
+                "from": "pending",
+                "to": "in_progress"
+              },
+              "created_at": "2026-12-04T04:04:35.941Z"
+            },
+            {
+              "action": "FORBIDDEN_ATTEMPT",
+              "target_type": "file",
+              "target_id": "fil_hpcz59qp",
+              "detail": {
+                "reason": "测试文件为受信任资产，学员不可修改"
+              },
+              "created_at": "2026-12-04T04:04:35.962Z"
+            },
+            {
+              "action": "TEST_RUN_REQUESTED",
+              "target_type": "session",
+              "target_id": "ses_ixlhtmbk",
+              "detail": {
+                "suite": "public"
+              },
+              "created_at": "2026-12-04T04:04:35.973Z"
+            },
+            {
+              "action": "CODE_SUBMITTED",
+              "target_type": "submission",
+              "target_id": "sub_ar3tvv13",
+              "detail": {
+                "ticket_id": "tkt_tmt80qs9",
+                "ticket_code": "DEV-001",
+                "attempt": 1,
+                "workspace_version": "wv-6-7f408ee40ca9",
+                "files": 6
+              },
+              "created_at": "2026-12-04T04:04:36.127Z"
+            }
+          ]
+        },
+        "request_id": "req_fwjtpjbi"
+      }
+    },
+    "messages": {
+      "request": {
+        "method": "GET",
+        "path": "/sessions/ses_ixlhtmbk/messages",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "messages": [
+            {
+              "id": "msg_blgyiubp",
+              "agent": "pm",
+              "agent_name": "项目经理 Agent",
+              "role": "agent",
+              "content": "【工单派发】DEV-001 修复城市快速切换时的晚到响应覆盖问题 已分配给你，优先级 P0。领取后请在项目工作区定位问题。",
+              "meta": {
+                "ticket_id": "tkt_tmt80qs9",
+                "kind": "notification",
+                "agent_mode": "rule"
+              },
+              "run_id": "run_wcgqlsh5",
+              "created_at": "2026-12-04T04:04:35.911Z"
+            },
+            {
+              "id": "msg_191xdgrv",
+              "agent": "pm",
+              "agent_name": "项目经理 Agent",
+              "role": "system",
+              "content": "【工单派发】DEV-001 修复城市快速切换时的晚到响应覆盖问题（优先级 P0）。请在工单详情领取后开始处理。",
+              "meta": {
+                "kind": "notification",
+                "ticket_id": "tkt_tmt80qs9",
+                "event_id": "evt_wqi1yhua"
+              },
+              "run_id": null,
+              "created_at": "2026-12-04T04:04:35.922Z"
+            },
+            {
+              "id": "msg_sxufwomt",
+              "agent": "pm",
+              "agent_name": "项目经理 Agent",
+              "role": "agent",
+              "content": "【返工安排 BUG-001】缺陷 BUG-001 由 QA 在真实测试中确认，父工单 DEV-001 已转返工。\n请先看测试证据定位问题，修复后重新提交。",
+              "meta": {
+                "ticket_id": "tkt_ubt48fmd",
+                "kind": "rework",
+                "agent_mode": "rule"
+              },
+              "run_id": "run_h95p9zjl",
+              "created_at": "2026-12-04T04:04:36.425Z"
+            },
+            {
+              "id": "msg_1inlr02p",
+              "agent": "pm",
+              "agent_name": "项目经理 Agent",
+              "role": "agent",
+              "content": "【返工通知】BUG-001 已提为 P0，请按缺陷证据修复后重新提交验收。",
+              "meta": {
+                "ticket_id": "tkt_ubt48fmd",
+                "kind": "notification",
+                "agent_mode": "rule"
+              },
+              "run_id": "run_h95p9zjl",
+              "created_at": "2026-12-04T04:04:36.430Z"
+            }
+          ]
+        },
+        "request_id": "req_clg05j25"
+      }
+    },
+    "evaluation": {
+      "request": {
+        "method": "GET",
+        "path": "/sessions/ses_ixlhtmbk/evaluation",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "evaluation": {
+            "session_id": "ses_ixlhtmbk",
+            "student_id": "usr_0j57ub18",
+            "rules_version": "rules-1.1.0",
+            "dimensions": [
+              {
+                "key": "requirement_understanding",
+                "name": "需求理解",
+                "weight": 15,
+                "score": 0,
+                "evaluated": true,
+                "evidence": [
+                  "BUG-001",
+                  "DEV-001"
+                ]
+              },
+              {
+                "key": "code_development",
+                "name": "代码开发",
+                "weight": 20,
+                "score": null,
+                "evaluated": false,
+                "evidence": []
+              },
+              {
+                "key": "fault_diagnosis",
+                "name": "故障诊断",
+                "weight": 20,
+                "score": 0,
+                "evaluated": true,
+                "evidence": [
+                  "BUG-001"
+                ]
+              },
+              {
+                "key": "test_validation",
+                "name": "测试验证",
+                "weight": 25,
+                "score": 25,
+                "evaluated": true,
+                "evidence": [
+                  "trn_efljqala",
+                  "trn_h041vjvw"
+                ]
+              },
+              {
+                "key": "ai_collaboration",
+                "name": "AI协同与辨析",
+                "weight": 10,
+                "score": null,
+                "evaluated": false,
+                "evidence": []
+              },
+              {
+                "key": "engineering_norms",
+                "name": "工程规范",
+                "weight": 10,
+                "score": 80,
+                "evaluated": true,
+                "evidence": [
+                  "sub_ar3tvv13"
+                ]
+              }
+            ],
+            "coverage": {
+              "evaluated": 4,
+              "total": 6,
+              "percent": 67,
+              "weight_evaluated": 70
+            },
+            "total_score": 20.4,
+            "evidence_summary": {
+              "tickets_total": 2,
+              "tickets_done": 0,
+              "bug_tickets": 1,
+              "bugs_closed": 0,
+              "submissions": 1,
+              "test_runs": 2,
+              "self_test_runs": 1,
+              "mentor_messages": 0
+            },
+            "generated_at": "2026-12-04T04:04:36.472Z"
+          },
+          "report": null,
+          "summary_preview": "综合得分 20.4（覆盖 4/6 个维度，权重覆盖 70%）。优势维度：工程规范。待提升维度：需求理解、故障诊断、测试验证。未评估维度（缺少证据）：代码开发、AI协同与辨析。本报告仅作为岗位实训辅助评价，不构成正式职业资格结论。",
+          "rules_version": "rules-1.1.0"
+        },
+        "request_id": "req_exeso16u"
+      }
+    },
+    "student_profile": {
+      "request": {
+        "method": "GET",
+        "path": "/students/me/profile",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "student": {
+            "id": "usr_0j57ub18",
+            "username": "student01",
+            "display_name": "学员一",
+            "role": "student",
+            "status": "active",
+            "created_at": "2026-12-04T04:04:35.615Z"
+          },
+          "profile": null,
+          "reports": []
+        },
+        "request_id": "req_7hgc36tv"
+      }
+    },
+    "manager_dashboard": {
+      "request": {
+        "method": "GET",
+        "path": "/manager/dashboard",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "metrics": {
+            "students": 3,
+            "sessions_total": 1,
+            "sessions_running": 1,
+            "sessions_completed": 0,
+            "tickets_total": 2,
+            "tickets_done": 0,
+            "tickets_rework": 1,
+            "test_runs_total": 2,
+            "test_pass_rate": 50,
+            "agent_runs_total": 4,
+            "agent_runs_failed": 0,
+            "pending_events": 0
+          },
+          "recent_events": [
+            {
+              "id": "evt_fl9jh4z0",
+              "type": "BUG_CREATED",
+              "session_id": "ses_ixlhtmbk",
+              "status": "done",
+              "created_at": "2026-12-04T04:04:36.403Z"
+            },
+            {
+              "id": "evt_keu6tpjy",
+              "type": "TEST_FAILED",
+              "session_id": "ses_ixlhtmbk",
+              "status": "done",
+              "created_at": "2026-12-04T04:04:36.384Z"
+            },
+            {
+              "id": "evt_x031385o",
+              "type": "CODE_SUBMITTED",
+              "session_id": "ses_ixlhtmbk",
+              "status": "done",
+              "created_at": "2026-12-04T04:04:36.131Z"
+            },
+            {
+              "id": "evt_wqi1yhua",
+              "type": "TICKET_ASSIGNED",
+              "session_id": "ses_ixlhtmbk",
+              "status": "done",
+              "created_at": "2026-12-04T04:04:35.906Z"
+            },
+            {
+              "id": "evt_674aur34",
+              "type": "SESSION_STARTED",
+              "session_id": "ses_ixlhtmbk",
+              "status": "done",
+              "created_at": "2026-12-04T04:04:35.887Z"
+            }
+          ],
+          "empty_state": false
+        },
+        "request_id": "req_lgba3pk5"
+      }
+    },
+    "manager_tickets": {
+      "request": {
+        "method": "GET",
+        "path": "/manager/tickets?session_id=ses_ixlhtmbk",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "tickets": [
+            {
+              "id": "tkt_ubt48fmd",
+              "session_id": "ses_ixlhtmbk",
+              "code": "BUG-001",
+              "title": "缺陷：异步竞态：旧响应覆盖最新状态（H1 连续切换城市时最终展示最后一次请求的城市；H2 旧请求晚返回不得覆盖最新天气数据；H3 旧请求失败不得影响最新查询结果）",
+              "type": "bug",
+              "priority": "P0",
+              "status": "pending",
+              "description": "异步竞态：旧响应覆盖最新状态（H1 连续切换城市时最终展示最后一次请求的城市；H2 旧请求晚返回不得覆盖最新天气数据；H3 旧请求失败不得影响最新查询结果）\n\n证据：测试运行 trn_efljqala：失败 3 个用例，影响文件 未识别\n父工单：DEV-001",
+              "acceptance_criteria": [
+                "复现的失败用例必须通过",
+                "回归用例保持通过",
+                "提交说明需说明根因与修复方式",
+                "返工后须保持回归用例通过"
+              ],
+              "acceptance_suite": "race",
+              "parent_ticket_id": "tkt_tmt80qs9",
+              "requirement_id": null,
+              "source_event_id": "evt_keu6tpjy",
+              "assignee_id": "usr_0j57ub18",
+              "created_by": "qa",
+              "created_at": "2026-12-04T04:04:36.399Z",
+              "updated_at": "2026-12-04T04:04:36.423Z",
+              "claimed_at": null,
+              "closed_at": null,
+              "order_index": -1,
+              "student_name": "学员一"
+            },
+            {
+              "id": "tkt_tmt80qs9",
+              "session_id": "ses_ixlhtmbk",
+              "code": "DEV-001",
+              "title": "修复城市快速切换时的晚到响应覆盖问题",
+              "type": "development",
+              "priority": "P0",
+              "status": "rework",
+              "description": "用户反馈：连续切换城市时，页面偶尔显示上一个城市的数据。经初步排查，查询请求的响应返回顺序与发起顺序不一致，状态层未做请求归属校验。请在不改变公开接口的前提下修复该问题。",
+              "acceptance_criteria": [
+                "连续切换城市时，最终展示最后一次请求的城市与天气",
+                "旧请求晚到不得覆盖最新结果，旧请求失败不得污染最新状态",
+                "公开接口 createWeatherStore 的返回结构保持不变",
+                "既有正常查询流程（回归用例）保持通过"
+              ],
+              "acceptance_suite": "race",
+              "parent_ticket_id": null,
+              "requirement_id": null,
+              "source_event_id": null,
+              "assignee_id": "usr_0j57ub18",
+              "created_by": "pm",
+              "created_at": "2026-12-04T04:04:35.904Z",
+              "updated_at": "2026-12-04T04:04:36.401Z",
+              "claimed_at": "2026-12-04T04:04:35.939Z",
+              "closed_at": null,
+              "order_index": 10,
+              "student_name": "学员一"
+            }
+          ]
+        },
+        "request_id": "req_1htq11q2"
+      }
+    },
+    "manager_student_detail": {
+      "request": {
+        "method": "GET",
+        "path": "/manager/students/usr_0j57ub18",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "student": {
+            "id": "usr_0j57ub18",
+            "username": "student01",
+            "display_name": "学员一",
+            "role": "student",
+            "status": "active",
+            "created_at": "2026-12-04T04:04:35.615Z"
+          },
+          "sessions": [
+            {
+              "id": "ses_ixlhtmbk",
+              "project_id": "prj_s65m4hce",
+              "student_id": "usr_0j57ub18",
+              "manager_id": null,
+              "mode": "training",
+              "status": "running",
+              "phase": "development",
+              "started_at": "2026-12-04T04:04:35.885Z",
+              "completed_at": null,
+              "created_at": "2026-12-04T04:04:35.863Z",
+              "progress": {
+                "session_id": "ses_ixlhtmbk",
+                "tickets_total": 2,
+                "tickets_by_status": {
+                  "pending": 1,
+                  "rework": 1
+                },
+                "required_total": 2,
+                "required_done": 0,
+                "completion_percent": 0,
+                "test_runs_total": 2,
+                "test_runs_passed": 1,
+                "submissions_total": 1,
+                "files_total": 6,
+                "files_changed": 0,
+                "events_total": 5,
+                "last_event_at": "2026-12-04T04:04:36.403Z"
+              }
+            }
+          ],
+          "profile": null,
+          "reports": []
+        },
+        "request_id": "req_p2kxrhjm"
+      }
+    },
+    "meta_config": {
+      "request": {
+        "method": "GET",
+        "path": "/meta/config",
+        "body": null,
+        "origin": null
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": null
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "api_prefix": "/api/v1",
+          "api_version": "v1",
+          "rules_version": "rules-1.1.0",
+          "model_mode": "rule",
+          "scenario_key": "weather-console",
+          "test_timeout_ms": 20000,
+          "agent_max_steps": 12
+        },
+        "request_id": "req_itlvz9ir"
+      }
+    },
+    "cors_login_with_origin": {
+      "request": {
+        "method": "POST",
+        "path": "/auth/login",
+        "body": {
+          "username": "student01",
+          "password": "<redacted>"
+        },
+        "origin": "http://localhost:5173"
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": "http://localhost:5173"
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "access_token": "<redacted>",
+          "token_type": "Bearer",
+          "expires_in": 28800,
+          "expires_at": "2026-12-04T12:04:36.533Z",
+          "user": {
+            "id": "usr_0j57ub18",
+            "username": "student01",
+            "display_name": "学员一",
+            "role": "student",
+            "status": "active",
+            "created_at": "2026-12-04T04:04:35.615Z"
+          }
+        },
+        "request_id": "req_zgxjurfu"
+      }
+    },
+    "cors_health_other_port": {
+      "request": {
+        "method": "GET",
+        "path": "/health",
+        "body": null,
+        "origin": "http://localhost:5174"
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "access-control-allow-origin": "http://localhost:5174"
+      },
+      "body": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "status": "ok",
+          "time": "2026-12-04T04:04:36.537Z",
+          "db_ready": true,
+          "users": 4,
+          "model_mode": "rule"
+        },
+        "request_id": "req_2xjrdru9"
+      }
+    }
+  }
+}

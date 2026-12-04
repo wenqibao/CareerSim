@@ -20,6 +20,7 @@ node tools/init.mjs            # 初始化（幂等）
 node tools/init.mjs --reset    # 清空数据库与运行目录后重建预置数据
 node tools/gen-contracts.mjs   # 从路由定义生成 openapi.json 与合同文档
 node tools/smoke.mjs           # 冒烟：健康检查 + 登录 + 项目 + Agent 目录
+node tools/api-samples.mjs     # 采集真实请求/响应样本（交 C 联调用，自动脱敏）
 node tests/unit.test.mjs       # 单元自测（11 项：diff/TAP/哈希/路径安全/权重）
 node tools/e2e.mjs             # 端到端自测（会重建 data/e2e.db，不影响演示库）
 node src/server.mjs            # 启动服务

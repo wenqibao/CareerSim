@@ -333,6 +333,15 @@ const forbiddenStatus = await api('PATCH', `/manager/tickets/${studentTickets[0]
 });
 check('经理不得直接改工单状态', forbiddenStatus.status === 403, forbiddenStatus.status);
 
+// A-ISS-006 回归：不可把工单指派给会话外学员
+const allStudents = await api('GET', '/manager/students', { token: managerToken });
+const outsider = (allStudents.data.students ?? []).find((s) => s.username === 'student02');
+const badAssign = await api('PATCH', `/manager/tickets/${studentTickets[0].id}`, {
+  token: managerToken,
+  body: { assignee_id: outsider?.id, reason: '联调：指派给会话外学员' },
+});
+check('经理不得把工单指派给会话外学员（422）', badAssign.status === 422, badAssign.status);
+
 const managerReports = await api('GET', '/manager/reports', { token: managerToken });
 check('经理端可查看评价报告', managerReports.data.reports.length >= 1, managerReports.data.reports.length);
 

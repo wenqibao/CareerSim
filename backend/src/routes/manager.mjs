@@ -236,8 +236,18 @@ export const managerRoutes = [
         params.push(ctx.body.priority);
       }
       if (ctx.body.assignee_id) {
+        // A-ISS-006 修复：被指派人必须是该会话的学员，防止把工单指派给无关账号
+        const assignee = get("SELECT * FROM users WHERE id = ? AND role = 'student'", String(ctx.body.assignee_id));
+        if (!assignee) throw err.invalid('assignee_id 不是有效学员账号', 'VALIDATION_FAILED');
+        const sessionRow = get('SELECT student_id FROM training_sessions WHERE id = ?', ticket.session_id);
+        if (!sessionRow || sessionRow.student_id !== assignee.id) {
+          throw err.invalid('该学员不属于此会话，不能指派', 'ASSIGNEE_NOT_IN_SESSION', {
+            session_student_id: sessionRow?.student_id ?? null,
+            provided_assignee_id: assignee.id,
+          });
+        }
         updates.push('assignee_id = ?');
-        params.push(String(ctx.body.assignee_id));
+        params.push(assignee.id);
       }
       if (ctx.body.note) {
         updates.push('description = ?');

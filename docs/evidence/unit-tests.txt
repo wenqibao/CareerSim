@@ -1,0 +1,19 @@
+✔ lineDiff 统计新增与删除行 (1.1203ms)
+✔ lineDiff 相同内容无差异 (0.1381ms)
+✔ ID 具备前缀且不重复 (0.4088ms)
+✔ sha256 稳定 (0.4431ms)
+✔ 密码哈希可校验且错误密码不通过 (61.5614ms)
+✔ 密码哈希使用随机盐 (41.8651ms)
+✔ safeRelativePath 拒绝路径穿越与绝对路径 (0.5604ms)
+✔ TAP 解析识别通过与失败用例 (1.242ms)
+✔ 评价维度定义与计划书权重一致 (0.2049ms)
+✔ 无证据会话不生成分数 (0.5166ms)
+✔ truncate 与 safeJsonParse 边界 (0.2698ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 132.6849
