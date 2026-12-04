@@ -23,6 +23,14 @@ New-Item -ItemType Directory -Force -Path $archive | Out-Null
 
 $nodeExe = (Get-Command node -ErrorAction Stop).Source
 
+function Get-Sha256([string]$Path) {
+  try {
+    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256 -ErrorAction Stop).Hash.ToLower()
+  } catch {
+    $line = (& certutil -hashfile $Path SHA256 | Select-Object -Index 1)
+    return ($line -replace '\s', '').ToLower()
+  }
+}
 function Invoke-Step {
   param(
     [Parameter(Mandatory = $true)][string]$Name,
@@ -71,7 +79,7 @@ foreach ($name in @('e2e-container.json', 'e2e-default.json', 'container-isolati
   $path = Join-Path $outDir $name
   if (-not (Test-Path $path)) { $path = Join-Path $evidence $name }
   if (Test-Path $path) {
-    $files[$name] = @{ path = $path; sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLower(); bytes = (Get-Item $path).Length }
+    $files[$name] = @{ path = $path; sha256 = (Get-Sha256 $path); bytes = (Get-Item $path).Length }
   }
 }
 
@@ -97,3 +105,4 @@ Write-Host "证据目录: $outDir"
 Write-Host ($report | ConvertTo-Json -Depth 8)
 if ($probeExit -ne 0 -or $e2eContainerExit -ne 0 -or $e2eDefaultExit -ne 0 -or $g22Exit -ne 0) { exit 1 }
 exit 0
+
