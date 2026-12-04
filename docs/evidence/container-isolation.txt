@@ -1,5 +1,5 @@
 # G22 容器隔离探针
-time: 2026-12-04T13:23:34.259Z
+time: 2026-12-04T13:36:05.942Z
 configured_mode: container
 image: node:24-alpine (sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c)
 image_digests: node@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
@@ -7,9 +7,9 @@ platform: win32 / node v24.21.0
 
 docker: 29.10.1
 ## 探针结果
-PASS  禁网：connect 外部地址被拒（exit=0, 3465ms）
-PASS  只读根：写 / 失败（exit=0, 456ms）
-PASS  可写 /tmp：写成功（exit=0, 449ms）
-PASS  内存限额：超限分配被终止（exit=137, OOM, 626ms）
+PASS  禁网：connect 外部地址被拒（exit=0, 3497ms）
+PASS  只读根：写 / 失败（exit=0, 464ms）
+PASS  可写 /tmp：写成功（exit=0, 437ms）
+PASS  内存限额：超限分配被终止（exit=137, OOM, 674ms）
 
 RESULT: PASS

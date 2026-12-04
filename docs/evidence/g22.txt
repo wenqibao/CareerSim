@@ -1,7 +1,7 @@
 # G22 证据汇总
 
 status: PASS
-commit: aa54e5750ef76037acc81ff244ef38aa0765a0e1
+commit: 63a47e12292bf86936bb2a828231652b5b906c89
 docker: 29.10.1 / node:24-alpine / local=sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c / evidence=sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
 ages_hours: probe=0 e2e=0 (max 6)
 
@@ -20,6 +20,7 @@ PASS  e2e_container_pass
 PASS  e2e_bound_to_head
 PASS  e2e_fresh
 PASS  fail_closed_refuses
+PASS  permission_mode_evidence
 
 ## 容器探针（每项原始退出码）
 PASS  禁网：connect 外部地址被拒 exit=0 oom=false
@@ -28,5 +29,6 @@ PASS  可写 /tmp：写成功 exit=0 oom=false
 PASS  内存限额：超限分配被终止 exit=137 oom=true
 
 ## 容器内端到端：82/82（mode=container）
+## 默认模式端到端：82/82（mode=permission）
 
 ## fail-closed：REFUSED ISOLATION_UNAVAILABLE
