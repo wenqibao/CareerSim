@@ -74,12 +74,19 @@ $env:ISOLATION_MODE = ''
 
 $g22Exit = Invoke-Step -Name 'g22-evidence' -CommandArgs @('tools\g22-evidence.mjs')
 
+# 把四类 JSON 全部复制进本轮输出目录（ISS-B-023）
+foreach ($name in @('container-isolation.json', 'e2e-container.json', 'e2e-permission.json', 'g22.json')) {
+  $src = Join-Path $evidence $name
+  if (Test-Path $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $outDir $name) -Force }
+}
+
 $files = [ordered]@{}
-foreach ($name in @('e2e-container.json', 'e2e-default.json', 'container-isolation.json', 'g22.json')) {
+foreach ($name in @('container-isolation.json', 'e2e-container.json', 'e2e-permission.json', 'g22.json')) {
   $path = Join-Path $outDir $name
-  if (-not (Test-Path $path)) { $path = Join-Path $evidence $name }
   if (Test-Path $path) {
-    $files[$name] = @{ path = $path; sha256 = (Get-Sha256 $path); bytes = (Get-Item $path).Length }
+    $files[$name] = @{ relative_path = $name; sha256 = (Get-Sha256 $path); bytes = (Get-Item $path).Length }
+  } else {
+    $files[$name] = @{ relative_path = $name; missing = $true }
   }
 }
 
@@ -105,4 +112,5 @@ Write-Host "证据目录: $outDir"
 Write-Host ($report | ConvertTo-Json -Depth 8)
 if ($probeExit -ne 0 -or $e2eContainerExit -ne 0 -or $e2eDefaultExit -ne 0 -or $g22Exit -ne 0) { exit 1 }
 exit 0
+
 
