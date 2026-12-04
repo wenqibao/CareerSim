@@ -172,7 +172,7 @@ function resolveConflict(keepDraft) {
         </section>
       </div>
     </section>
-    <section class="work-panel editor-assist" aria-labelledby="mentor-heading">
+    <section class="work-panel" aria-labelledby="mentor-heading">
       <div class="binding-title"><WorkspaceIcon name="layers" /><h2 id="mentor-heading">当前工单</h2></div>
       <p v-if="workContext.data.value?.tickets.length === 0" class="empty-note">暂无进行中或待返工工单。</p>
       <ul v-else-if="workContext.data.value" class="business-list">

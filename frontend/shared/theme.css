@@ -26,7 +26,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; min-width: 64rem; }
 h1, h2, h3, p { margin: 0; }
 p { line-height: 1.65; }
 a { color: var(--primary); text-underline-offset: .23em; }
@@ -213,28 +213,12 @@ label { color: var(--ink); font-weight: 620; font-size: .84rem; }
 .filter-button span { font-variant-numeric: tabular-nums; margin-left: .26rem; }
 .filter-button[aria-pressed="true"], .filter-button:hover { background: var(--tint); color: var(--forest); border-color: var(--border); }
 
-@media (max-width: 1280px) {
-  .editor-grid { grid-template-columns: minmax(10rem, .75fr) minmax(0, 2fr); }
-  .editor-grid .editor-assist { grid-column: 1 / -1; }
-}
-@media (max-width: 940px) {
-  .workspace-layout { grid-template-columns: 11.75rem minmax(0, 1fr); }
-  .home-grid, .evidence-grid { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 730px) {
-  .login-layout, .workspace-layout, .editor-grid { grid-template-columns: minmax(0, 1fr); }
-  .entry-intro { min-height: 20rem; gap: .85rem; }
-  .entry-copy { padding-block: .75rem; }
-  .entry-copy h1 { font-size: 2.1rem; }
-  .entry-panel { padding-block: 2.4rem; }
-  .workspace-sidebar { position: static; height: auto; gap: .85rem; border-right: 0; border-bottom: 1px solid var(--divider); padding: .72rem .95rem; }
-  .workspace-sidebar nav { display: flex; gap: .5rem; overflow-x: auto; padding: .2rem; }
-  .nav-section { display: flex; gap: .35rem; }
-  .nav-section a { white-space: nowrap; min-height: 2.3rem; }
-  .nav-label, .sidebar-account { display: none; }
-  .topbar { min-height: 3rem; }
-  .conflict-panel .business-grid { grid-template-columns: minmax(0, 1fr); }
-  .session-strip select { flex: 1; }
+@media (max-width: 1200px) {
+  .workspace-layout { grid-template-columns: 12rem minmax(0, 1fr); }
+  .editor-grid {
+    grid-template-columns: minmax(9rem, .65fr) minmax(0, 2.2fr) minmax(11rem, .9fr);
+    gap: .75rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
