@@ -20,8 +20,10 @@ for (const suffix of ['', '-wal', '-shm']) {
 }
 
 const { startServer } = await import('../src/server.mjs');
-const { waitForIdle } = await import('../src/core/events.mjs');
 const { config } = await import('../src/config.mjs');
+const { detectDocker } = await import('../src/testing/isolation.mjs');
+const { waitForIdle } = await import('../src/core/events.mjs');
+
 const { closeDb } = await import('../src/db/index.mjs');
 
 const startedAt = Date.now();
@@ -510,7 +512,24 @@ const summaryToken = await login('manager01', 'Manager@123');
   );
 }
 
+const { execFileSync } = await import('node:child_process');
+const isoDocker = detectDocker();
+let isoImageId = '';
+if (isoDocker.available) {
+  try {
+    isoImageId = execFileSync('docker', ['image', 'inspect', '--format', '{{.Id}}', config.isolation.image], { encoding: 'utf8' }).trim();
+  } catch {
+    isoImageId = '';
+  }
+}
 const summary = {
+  isolation: {
+    mode: config.isolation.mode,
+    backend: config.isolation.mode === 'container' ? 'docker' : 'permission',
+    image: config.isolation.image,
+    image_id: isoImageId,
+    docker_version: isoDocker.version ?? '',
+  },
   started_at: new Date(startedAt).toISOString(),
   duration_ms: Date.now() - startedAt,
   base_url: base,

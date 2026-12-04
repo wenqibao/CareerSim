@@ -1,8 +1,67 @@
 {
   "status": "PASS",
-  "generated_at": "2026-12-04T12:34:01.745Z",
   "mode": "container",
+  "backend": "docker",
   "image": "node:24-alpine",
+  "image_id": "sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c",
+  "image_digests": [
+    "node@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c"
+  ],
+  "docker_version": "29.10.1",
   "node": "v24.21.0",
-  "platform": "win32"
+  "platform": "win32",
+  "generated_at": "2026-12-04T12:48:28.566Z",
+  "container_args": [
+    "--network none",
+    "--read-only",
+    "--user 65534:65534",
+    "--memory 256m",
+    "--memory-swap 256m",
+    "--cpus 1",
+    "--pids-limit 64",
+    "--cap-drop ALL",
+    "--security-opt no-new-privileges",
+    "-v <runDir>:/run:ro",
+    "-v <tmpDir>:/tmp:rw"
+  ],
+  "probes": [
+    {
+      "name": "禁网：connect 外部地址被拒",
+      "pass": true,
+      "exit_code": 0,
+      "oom_evidence": false,
+      "duration_ms": 7878,
+      "output_excerpt": "TAP version 13\n# Subtest: no network\nok 1 - no network\n  ---\n  duration_ms: 4.795865\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3010.100878\n"
+    },
+    {
+      "name": "只读根：写 / 失败",
+      "pass": true,
+      "exit_code": 0,
+      "oom_evidence": false,
+      "duration_ms": 481,
+      "output_excerpt": "TAP version 13\n# Subtest: readonly root\nok 1 - readonly root\n  ---\n  duration_ms: 1.308527\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 16.213899\n"
+    },
+    {
+      "name": "可写 /tmp：写成功",
+      "pass": true,
+      "exit_code": 0,
+      "oom_evidence": false,
+      "duration_ms": 470,
+      "output_excerpt": "TAP version 13\n# Subtest: tmp writable\nok 1 - tmp writable\n  ---\n  duration_ms: 5.142206\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 19.647673\n"
+    },
+    {
+      "name": "内存限额：超限分配被终止",
+      "pass": true,
+      "exit_code": 137,
+      "oom_evidence": true,
+      "duration_ms": 697,
+      "output_excerpt": "\n"
+    }
+  ],
+  "commands": {
+    "probe": "cd backend && ISOLATION_MODE=container node tools/check-container-isolation.mjs",
+    "e2e_container": "cd backend && ISOLATION_MODE=container node tools/e2e.mjs",
+    "e2e_default": "cd backend && node tools/e2e.mjs",
+    "fail_closed": "cd backend && ISOLATION_MODE=container PATH= node -e \"...resolveMode(config)\""
+  }
 }

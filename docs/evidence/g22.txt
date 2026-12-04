@@ -1,0 +1,25 @@
+# G22 证据汇总
+
+status: PASS
+commit: a365c06f0d9dbb3c98fdd8b1dd520716e3ae6114
+docker: 29.10.1 / node:24-alpine / sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
+
+## 检查项
+PASS  probe_pass
+PASS  probe_network_denied
+PASS  probe_readonly_root
+PASS  probe_tmp_writable
+PASS  probe_oom_killed
+PASS  e2e_container_pass
+PASS  e2e_container_uses_docker
+PASS  fail_closed_refuses
+
+## 容器探针（每项原始退出码）
+PASS  禁网：connect 外部地址被拒 exit=0 oom=false
+PASS  只读根：写 / 失败 exit=0 oom=false
+PASS  可写 /tmp：写成功 exit=0 oom=false
+PASS  内存限额：超限分配被终止 exit=137 oom=true
+
+## 容器内端到端：82/82（mode=container）
+
+## fail-closed：REFUSED ISOLATION_UNAVAILABLE

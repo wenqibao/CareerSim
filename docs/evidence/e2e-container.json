@@ -1,0 +1,1116 @@
+{
+  "isolation": {
+    "mode": "container",
+    "backend": "docker",
+    "image": "node:24-alpine",
+    "image_id": "sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c",
+    "docker_version": "29.10.1"
+  },
+  "started_at": "2026-12-04T12:49:35.941Z",
+  "duration_ms": 9813,
+  "base_url": "http://127.0.0.1:24588/api/v1",
+  "session_id": "ses_atjnvfmp",
+  "total": 82,
+  "passed": 82,
+  "failed": 0,
+  "assertions": [
+    {
+      "name": "未认证访问被拒绝（401）",
+      "ok": true,
+      "detail": {
+        "status": 401,
+        "code": "AUTH_REQUIRED",
+        "message": "未认证或令牌已失效",
+        "data": null,
+        "details": null,
+        "request_id": "req_gpv9zz2g"
+      }
+    },
+    {
+      "name": "错误密码被拒绝（401）",
+      "ok": true,
+      "detail": 401
+    },
+    {
+      "name": "学员访问经理端被拒绝（403）",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "经理访问学员专属接口被拒绝（403）",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "健康检查可用",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "项目列表可用",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "创建会话成功（201）",
+      "ok": true,
+      "detail": {
+        "status": 201,
+        "code": 0,
+        "message": "created",
+        "data": {
+          "session": {
+            "id": "ses_atjnvfmp",
+            "project_id": "prj_pzb11lk5",
+            "student_id": "usr_btkfs08e",
+            "manager_id": null,
+            "mode": "training",
+            "status": "created",
+            "phase": "setup",
+            "started_at": null,
+            "completed_at": null,
+            "created_at": "2026-12-04T12:49:36.282Z"
+          },
+          "project": {
+            "id": "prj_pzb11lk5",
+            "code": "WEATHER-CONSOLE",
+            "name": "企业天气查询系统维护",
+            "description": "某企业对外天气查询服务的前端状态层维护项目。系统已上线，历史代码存在异步竞态与错误处理缺陷，需要通过工单化维护流程完成修复、变更与交付。",
+            "domain": "software",
+            "scenario_key": "weather-console",
+            "mode": "baseline",
+            "status": "active",
+            "created_at": "2026-12-04T12:49:36.004Z"
+          }
+        },
+        "request_id": "req_na42bvg3"
+      }
+    },
+    {
+      "name": "启动会话成功",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "session": {
+            "id": "ses_atjnvfmp",
+            "project_id": "prj_pzb11lk5",
+            "student_id": "usr_btkfs08e",
+            "manager_id": null,
+            "mode": "training",
+            "status": "running",
+            "phase": "development",
+            "started_at": "2026-12-04T12:49:36.303Z",
+            "completed_at": null,
+            "created_at": "2026-12-04T12:49:36.282Z"
+          },
+          "progress": {
+            "session_id": "ses_atjnvfmp",
+            "tickets_total": 0,
+            "tickets_by_status": {},
+            "required_total": 0,
+            "required_done": 0,
+            "completion_percent": 0,
+            "test_runs_total": 0,
+            "test_runs_passed": 0,
+            "submissions_total": 0,
+            "files_total": 6,
+            "files_changed": 0,
+            "events_total": 1,
+            "last_event_at": "2026-12-04T12:49:36.305Z"
+          }
+        },
+        "request_id": "req_1i0yozse"
+      }
+    },
+    {
+      "name": "PM 自动派发 DEV-001",
+      "ok": true,
+      "detail": [
+        "DEV-001"
+      ]
+    },
+    {
+      "name": "DEV-001 处于待领取",
+      "ok": true,
+      "detail": "pending"
+    },
+    {
+      "name": "PM 创建的工单记录来源事件（source_event_id）",
+      "ok": true,
+      "detail": {
+        "ticket_source": "evt_33pr3y8b",
+        "session_started_event": "evt_33pr3y8b"
+      }
+    },
+    {
+      "name": "工作区已播种（含源码与公开测试）",
+      "ok": true,
+      "detail": 6
+    },
+    {
+      "name": "工作区包含 src/weatherStore.js",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "文件版本冲突返回 409 并带最新内容",
+      "ok": true,
+      "detail": 409
+    },
+    {
+      "name": "公开测试返回 202 + job_id",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "公开测试真实执行完成",
+      "ok": true,
+      "detail": {
+        "id": "job_zico7fl5",
+        "type": "PUBLIC_TEST",
+        "status": "succeeded",
+        "session_id": "ses_atjnvfmp",
+        "ref_type": "session",
+        "ref_id": "ses_atjnvfmp",
+        "result": {
+          "run_id": "trn_fzxo9yka",
+          "status": "passed",
+          "total": 3,
+          "passed": 3,
+          "failed": 0
+        },
+        "error": null,
+        "created_at": "2026-12-04T12:49:36.365Z",
+        "updated_at": "2026-12-04T12:49:37.173Z",
+        "finished_at": "2026-12-04T12:49:37.173Z"
+      }
+    },
+    {
+      "name": "初始代码公开测试通过",
+      "ok": true,
+      "detail": {
+        "run_id": "trn_fzxo9yka",
+        "status": "passed",
+        "total": 3,
+        "passed": 3,
+        "failed": 0
+      }
+    },
+    {
+      "name": "学员可见公开用例明细",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "name": "领取 DEV-001 后进入进行中",
+      "ok": true,
+      "detail": "in_progress"
+    },
+    {
+      "name": "提交返回真实测试结果",
+      "ok": true,
+      "detail": {
+        "id": "job_uegu80a3",
+        "type": "CODE_SUBMISSION",
+        "status": "succeeded",
+        "session_id": "ses_atjnvfmp",
+        "ref_type": "submission",
+        "ref_id": "sub_605mtlbc",
+        "result": {
+          "submission_id": "sub_605mtlbc",
+          "run_id": "trn_pb1swx8l",
+          "status": "failed",
+          "total": 6,
+          "passed": 3,
+          "failed": 3
+        },
+        "error": null,
+        "created_at": "2026-12-04T12:49:37.296Z",
+        "updated_at": "2026-12-04T12:49:38.700Z",
+        "finished_at": "2026-12-04T12:49:38.700Z"
+      }
+    },
+    {
+      "name": "提交任务的 job.result 含 run_id 与统计",
+      "ok": true,
+      "detail": {
+        "submission_id": "sub_605mtlbc",
+        "run_id": "trn_pb1swx8l",
+        "status": "failed",
+        "total": 6,
+        "passed": 3,
+        "failed": 3
+      }
+    },
+    {
+      "name": "初始代码验收失败（DEV-001 转返工）",
+      "ok": true,
+      "detail": "rework"
+    },
+    {
+      "name": "QA 自动创建缺陷工单",
+      "ok": true,
+      "detail": [
+        "BUG-001:pending",
+        "DEV-001:rework"
+      ]
+    },
+    {
+      "name": "缺陷工单关联父工单并置为 P0",
+      "ok": true,
+      "detail": "P0"
+    },
+    {
+      "name": "学生可见出口零隐藏用例名（工单/消息/运行/事件/测试）",
+      "ok": true,
+      "detail": {
+        "hidden_total": 6,
+        "leaked": []
+      }
+    },
+    {
+      "name": "旧库存量读取同样脱敏",
+      "ok": true,
+      "detail": {
+        "leaked": false
+      }
+    },
+    {
+      "name": "学生可见出口不含隐藏断言正文",
+      "ok": true,
+      "detail": {
+        "hidden_msgs": 3,
+        "leaked": 0
+      }
+    },
+    {
+      "name": "旧库 tool_calls.result（JSON 字符串）解析后脱敏",
+      "ok": true,
+      "detail": {
+        "msg": "隐藏用例未通过（断言与期望仅 QA 与经理可见）",
+        "leakedName": false
+      }
+    },
+    {
+      "name": "缺陷工单不泄露隐藏用例名称（学员可见字段）",
+      "ok": true,
+      "detail": "缺陷：异步竞态：旧响应覆盖最新状态|异步竞态：旧响应覆盖最新状态\n\n证据：测试运行 trn_pb1swx8l：失败 3 个用例，影响文件 未识别\n父工单：DEV"
+    },
+    {
+      "name": "存在真实失败测试记录",
+      "ok": true,
+      "detail": [
+        "failed",
+        "passed"
+      ]
+    },
+    {
+      "name": "隐藏用例对学员脱敏（不泄露用例名与消息）",
+      "ok": true,
+      "detail": [
+        "隐藏用例未通过（断言与期望仅 QA 与经理可见）",
+        "隐藏用例未通过（断言与期望仅 QA 与经理可见）"
+      ]
+    },
+    {
+      "name": "导师求助返回 202",
+      "ok": true,
+      "detail": 202
+    },
+    {
+      "name": "导师 Agent 执行完成",
+      "ok": true,
+      "detail": {
+        "id": "job_wsi0q8lm",
+        "type": "MENTOR_HELP",
+        "status": "succeeded",
+        "session_id": "ses_atjnvfmp",
+        "ref_type": "session",
+        "ref_id": "ses_atjnvfmp",
+        "result": {},
+        "error": null,
+        "created_at": "2026-12-04T12:49:38.852Z",
+        "updated_at": "2026-12-04T12:49:38.895Z",
+        "finished_at": "2026-12-04T12:49:38.895Z"
+      }
+    },
+    {
+      "name": "导师给出分级指导（L2）",
+      "ok": true,
+      "detail": "L2"
+    },
+    {
+      "name": "指导内容引用真实测试证据",
+      "ok": true,
+      "detail": "【L2 指导】最近一次测试 3/6 通过，失败用例：隐藏用例；隐藏用例；隐藏用例。\n先把失败用例的预期行为写成一句话，再"
+    },
+    {
+      "name": "部分修复提交执行成功",
+      "ok": true,
+      "detail": {
+        "id": "job_onb3yo8v",
+        "type": "CODE_SUBMISSION",
+        "status": "succeeded",
+        "session_id": "ses_atjnvfmp",
+        "ref_type": "submission",
+        "ref_id": "sub_a2ryhc6e",
+        "result": {
+          "submission_id": "sub_a2ryhc6e",
+          "run_id": "trn_8xnpkfx8",
+          "status": "passed",
+          "total": 6,
+          "passed": 6,
+          "failed": 0
+        },
+        "error": null,
+        "created_at": "2026-12-04T12:49:38.928Z",
+        "updated_at": "2026-12-04T12:49:40.342Z",
+        "finished_at": "2026-12-04T12:49:40.342Z"
+      }
+    },
+    {
+      "name": "DEV-001 验收通过",
+      "ok": true,
+      "detail": "done"
+    },
+    {
+      "name": "缺陷工单闭环为已完成",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "PM 顺序派发 DEV-002",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "客户 Agent 发布需求变更 CHG-001",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "CHG-001 关联需求（requirement_id 与事件一致）",
+      "ok": true,
+      "detail": {
+        "ticket_requirement": "req_e7hmp3to",
+        "event_requirement": "req_e7hmp3to"
+      }
+    },
+    {
+      "name": "DEV-002 未修复时验收失败",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "DEV-002 产生独立缺陷工单",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "DEV-002 修复后验收通过",
+      "ok": true,
+      "detail": "done"
+    },
+    {
+      "name": "CHG-001 未实现时验收失败",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "CHG-001 产生缺陷工单",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "CHG-001 实现后验收通过",
+      "ok": true,
+      "detail": "done"
+    },
+    {
+      "name": "会话进入已完成",
+      "ok": true,
+      "detail": "completed"
+    },
+    {
+      "name": "生成交付记录工单 DELIVER-001",
+      "ok": true,
+      "detail": [
+        "BUG-001",
+        "BUG-002",
+        "BUG-003",
+        "DEV-001",
+        "DEV-002",
+        "CHG-001",
+        "DELIVER-001"
+      ]
+    },
+    {
+      "name": "评价报告已生成",
+      "ok": true,
+      "detail": "rpt_lme0s1wd"
+    },
+    {
+      "name": "评价含 6 个维度",
+      "ok": true,
+      "detail": 6
+    },
+    {
+      "name": "缺证据维度标记未评估（不为 0）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "评价覆盖率可追溯",
+      "ok": true,
+      "detail": {
+        "evaluated": 6,
+        "total": 6,
+        "percent": 100,
+        "weight_evaluated": 100
+      }
+    },
+    {
+      "name": "学员画像已更新",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "Agent pm 有真实运行记录",
+      "ok": true,
+      "detail": [
+        "pm",
+        "evaluator",
+        "pm",
+        "pm",
+        "qa",
+        "pm",
+        "qa",
+        "qa",
+        "pm",
+        "pm",
+        "qa",
+        "pm",
+        "qa",
+        "qa",
+        "pm",
+        "customer",
+        "pm",
+        "pm",
+        "qa",
+        "mentor",
+        "qa",
+        "pm",
+        "qa",
+        "qa",
+        "pm"
+      ]
+    },
+    {
+      "name": "Agent qa 有真实运行记录",
+      "ok": true,
+      "detail": [
+        "pm",
+        "evaluator",
+        "pm",
+        "pm",
+        "qa",
+        "pm",
+        "qa",
+        "qa",
+        "pm",
+        "pm",
+        "qa",
+        "pm",
+        "qa",
+        "qa",
+        "pm",
+        "customer",
+        "pm",
+        "pm",
+        "qa",
+        "mentor",
+        "qa",
+        "pm",
+        "qa",
+        "qa",
+        "pm"
+      ]
+    },
+    {
+      "name": "Agent customer 有真实运行记录",
+      "ok": true,
+      "detail": [
+        "pm",
+        "evaluator",
+        "pm",
+        "pm",
+        "qa",
+        "pm",
+        "qa",
+        "qa",
+        "pm",
+        "pm",
+        "qa",
+        "pm",
+        "qa",
+        "qa",
+        "pm",
+        "customer",
+        "pm",
+        "pm",
+        "qa",
+        "mentor",
+        "qa",
+        "pm",
+        "qa",
+        "qa",
+        "pm"
+      ]
+    },
+    {
+      "name": "Agent evaluator 有真实运行记录",
+      "ok": true,
+      "detail": [
+        "pm",
+        "evaluator",
+        "pm",
+        "pm",
+        "qa",
+        "pm",
+        "qa",
+        "qa",
+        "pm",
+        "pm",
+        "qa",
+        "pm",
+        "qa",
+        "qa",
+        "pm",
+        "customer",
+        "pm",
+        "pm",
+        "qa",
+        "mentor",
+        "qa",
+        "pm",
+        "qa",
+        "qa",
+        "pm"
+      ]
+    },
+    {
+      "name": "Agent 运行模式如实标注",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "Agent 运行有终止状态",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "运行详情包含真实工具调用",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "name": "事件 SESSION_STARTED 已发生",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "事件 CODE_SUBMITTED 已发生",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "事件 TEST_FAILED 已发生",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "事件 BUG_CREATED 已发生",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "事件 TICKET_ACCEPTED 已发生",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "事件 REQUIREMENT_CHANGED 已发生",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "事件 TRAINING_COMPLETED 已发生",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "事件 PROFILE_UPDATED 已发生",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "事件无失败状态（全部处理完成）",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "驾驶舱返回真实统计",
+      "ok": true,
+      "detail": {
+        "students": 3,
+        "sessions_total": 1,
+        "sessions_running": 0,
+        "sessions_completed": 1,
+        "tickets_total": 7,
+        "tickets_done": 7,
+        "tickets_rework": 0,
+        "test_runs_total": 7,
+        "test_pass_rate": 57.1,
+        "agent_runs_total": 25,
+        "agent_runs_failed": 0,
+        "pending_events": 0
+      }
+    },
+    {
+      "name": "驾驶舱测试通过率有数据",
+      "ok": true,
+      "detail": 7
+    },
+    {
+      "name": "同一会话工单在两端一致",
+      "ok": true,
+      "detail": {
+        "manager": 7,
+        "student": 7
+      }
+    },
+    {
+      "name": "经理人工干预成功并留痕",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "经理不得直接改工单状态",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "经理不得把工单指派给会话外学员（422）",
+      "ok": true,
+      "detail": 422
+    },
+    {
+      "name": "经理端可查看评价报告",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "经理端查看学员详情与画像",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "学员修改受信任测试文件被拒绝（403）",
+      "ok": true,
+      "detail": 403
+    },
+    {
+      "name": "退出登录成功",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "退出后令牌立即失效（401）",
+      "ok": true,
+      "detail": 401
+    },
+    {
+      "name": "agent run 暴露部分失败（partial / tool_error_count）",
+      "ok": true,
+      "detail": {
+        "partial": true,
+        "errors": 1,
+        "status": 200
+      }
+    }
+  ],
+  "steps": [
+    {
+      "name": "认证与权限",
+      "at": 274
+    },
+    {
+      "name": "项目与会话",
+      "at": 331
+    },
+    {
+      "name": "公开测试（初始缺陷）",
+      "at": 421
+    },
+    {
+      "name": "第一轮提交：真实测试失败 → 缺陷 → 返工",
+      "at": 1334
+    },
+    {
+      "name": "导师协作（真实求助链路）",
+      "at": 2908
+    },
+    {
+      "name": "第二轮：只修竞态（部分修复）",
+      "at": 2963
+    },
+    {
+      "name": "第三轮：DEV-002 错误处理",
+      "at": 4548
+    },
+    {
+      "name": "第四轮：变更需求 CHG-001（最近查询记录）",
+      "at": 7475
+    },
+    {
+      "name": "交付与能力评价",
+      "at": 9456
+    },
+    {
+      "name": "Agent 与事件追溯",
+      "at": 9481
+    },
+    {
+      "name": "经理端与双端一致性",
+      "at": 9496
+    }
+  ],
+  "tickets": [
+    {
+      "code": "BUG-001",
+      "type": "bug",
+      "status": "done",
+      "priority": "P1"
+    },
+    {
+      "code": "BUG-002",
+      "type": "bug",
+      "status": "done",
+      "priority": "P0"
+    },
+    {
+      "code": "BUG-003",
+      "type": "bug",
+      "status": "done",
+      "priority": "P0"
+    },
+    {
+      "code": "DEV-001",
+      "type": "development",
+      "status": "done",
+      "priority": "P0"
+    },
+    {
+      "code": "DEV-002",
+      "type": "development",
+      "status": "done",
+      "priority": "P1"
+    },
+    {
+      "code": "CHG-001",
+      "type": "change",
+      "status": "done",
+      "priority": "P1"
+    },
+    {
+      "code": "DELIVER-001",
+      "type": "delivery",
+      "status": "done",
+      "priority": "P2"
+    }
+  ],
+  "test_runs": [
+    {
+      "suite": "change",
+      "kind": "submission",
+      "status": "passed",
+      "total": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "suite": "change",
+      "kind": "submission",
+      "status": "failed",
+      "total": 3,
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "suite": "errors",
+      "kind": "submission",
+      "status": "passed",
+      "total": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "suite": "errors",
+      "kind": "submission",
+      "status": "failed",
+      "total": 6,
+      "passed": 3,
+      "failed": 3
+    },
+    {
+      "suite": "race",
+      "kind": "submission",
+      "status": "passed",
+      "total": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "suite": "race",
+      "kind": "submission",
+      "status": "failed",
+      "total": 6,
+      "passed": 3,
+      "failed": 3
+    },
+    {
+      "suite": "public",
+      "kind": "public",
+      "status": "passed",
+      "total": 3,
+      "passed": 3,
+      "failed": 0
+    }
+  ],
+  "events": [
+    "SESSION_STARTED",
+    "TICKET_ASSIGNED",
+    "CODE_SUBMITTED",
+    "TEST_FAILED",
+    "BUG_CREATED",
+    "STUDENT_HELP_REQUESTED",
+    "CODE_SUBMITTED",
+    "TICKET_ACCEPTED",
+    "TICKET_ACCEPTED",
+    "TICKET_ASSIGNED",
+    "REQUIREMENT_CHANGE_READY",
+    "REQUIREMENT_CHANGED",
+    "TICKET_ASSIGNED",
+    "CODE_SUBMITTED",
+    "TEST_FAILED",
+    "BUG_CREATED",
+    "CODE_SUBMITTED",
+    "TICKET_ACCEPTED",
+    "TICKET_ACCEPTED",
+    "CODE_SUBMITTED",
+    "TEST_FAILED",
+    "BUG_CREATED",
+    "CODE_SUBMITTED",
+    "TICKET_ACCEPTED",
+    "TICKET_ACCEPTED",
+    "TICKET_ASSIGNED",
+    "TRAINING_COMPLETED",
+    "PROFILE_UPDATED"
+  ],
+  "evaluation": {
+    "total_score": 87.5,
+    "coverage": {
+      "evaluated": 6,
+      "total": 6,
+      "percent": 100,
+      "weight_evaluated": 100
+    },
+    "dimensions": [
+      {
+        "name": "需求理解",
+        "score": 100,
+        "evaluated": true
+      },
+      {
+        "name": "代码开发",
+        "score": 100,
+        "evaluated": true
+      },
+      {
+        "name": "故障诊断",
+        "score": 100,
+        "evaluated": true
+      },
+      {
+        "name": "测试验证",
+        "score": 50,
+        "evaluated": true
+      },
+      {
+        "name": "AI协同与辨析",
+        "score": 100,
+        "evaluated": true
+      },
+      {
+        "name": "工程规范",
+        "score": 100,
+        "evaluated": true
+      }
+    ]
+  },
+  "agent_runs": [
+    {
+      "agent": "pm",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3
+    },
+    {
+      "agent": "evaluator",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 7
+    },
+    {
+      "agent": "pm",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3
+    },
+    {
+      "agent": "pm",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 4
+    },
+    {
+      "agent": "qa",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 6
+    },
+    {
+      "agent": "pm",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3
+    },
+    {
+      "agent": "qa",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3
+    },
+    {
+      "agent": "qa",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 5
+    },
+    {
+      "agent": "pm",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3
+    },
+    {
+      "agent": "pm",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3
+    },
+    {
+      "agent": "qa",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 6
+    },
+    {
+      "agent": "pm",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3
+    },
+    {
+      "agent": "qa",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3
+    },
+    {
+      "agent": "qa",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 5
+    },
+    {
+      "agent": "pm",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 4
+    },
+    {
+      "agent": "customer",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 5
+    },
+    {
+      "agent": "pm",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3
+    },
+    {
+      "agent": "pm",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 4
+    },
+    {
+      "agent": "qa",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 6
+    },
+    {
+      "agent": "mentor",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 6
+    },
+    {
+      "agent": "qa",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 1
+    },
+    {
+      "agent": "pm",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3
+    },
+    {
+      "agent": "qa",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 3
+    },
+    {
+      "agent": "qa",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 5
+    },
+    {
+      "agent": "pm",
+      "mode": "rule",
+      "status": "succeeded",
+      "steps": 4
+    }
+  ]
+}
