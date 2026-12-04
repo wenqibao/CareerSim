@@ -249,13 +249,15 @@ function qaPlan(state) {
     if (!called(state, 'create_bug_ticket')) {
       const analysis = resultOf(state, 'analyze_failure') ?? {};
       const category = (analysis.categories ?? [])[0];
-      const caseNames = (category?.cases ?? []).slice(0, 3).join('；');
+      // 隐藏验收用例名称只进内部记录，不能出现在学员可见的工单标题/描述里
+      const caseNames = (category?.cases ?? []).slice(0, 5).join('；');
       return {
         tool: 'create_bug_ticket',
         args: {
           parent_ticket_id: payload.ticket_id,
-          summary: `${category?.cause ?? '测试失败'}（${caseNames || '见测试运行'}）`,
+          summary: category?.cause ?? '测试失败',
           evidence: `测试运行 ${payload.run_id}：失败 ${analysis.failed ?? 0} 个用例，影响文件 ${(analysis.affected_files ?? []).join('、') || '未识别'}`,
+          detail: caseNames,
           run_id: payload.run_id,
         },
       };

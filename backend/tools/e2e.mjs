@@ -217,6 +217,12 @@ check('初始代码验收失败（DEV-001 转返工）', dev1After.status === 'r
 const bug1 = tickets.find((t) => t.type === 'bug');
 check('QA 自动创建缺陷工单', Boolean(bug1), tickets.map((t) => `${t.code}:${t.status}`));
 check('缺陷工单关联父工单并置为 P0', bug1?.priority === 'P0' && bug1?.parent_ticket_id === dev1.id, bug1?.priority);
+const bugText = `${bug1?.title ?? ''}|${bug1?.description ?? ''}`;
+check(
+  '缺陷工单不泄露隐藏用例名称（学员可见字段）',
+  !/[A-Z]\d+\s/.test(bugText) && !bugText.includes('连续切换城市') && !bugText.includes('hidden'),
+  bugText.slice(0, 80),
+);
 
 const failedRun = await api('GET', `/sessions/${sessionId}/test-runs`, { token: managerToken });
 const firstFailed = failedRun.data.runs.find((r) => r.status === 'failed');

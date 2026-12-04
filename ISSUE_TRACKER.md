@@ -16,9 +16,10 @@
 | A-ISS-009 | A / B | A | 1.1.0 | 本机 | 学员代码读取隐藏用例源码 | 学员侧任何通道都不可读 | 已改为 stdin fd 注入 + 清空 argv/execArgv + 源码移出可读路径 + TAP 移出运行目录 | **B 在 `ee317c7` 独立 marker 探针 VERIFIED**（argv/execArgv/stdin/上级与隐藏目录均无 marker）；`docs/evidence/isolation-check.txt` | P1 | 已修复并经 B 复核，关闭（仅覆盖隐藏源码通道，不代表 G22 通过） | CLOSED |
 | A-ISS-011 | A | 负责人 / B | 1.1.0 | 本机 | 新建会话后（未做任何提交）调用 `GET /sessions/{id}/evaluation` | 无证据维度应为「未评估」 | 「需求理解」按公式返回 `0`（`evaluated: true`，证据为未完成的工单编号） | `docs/evidence/api-samples.json` 的 `evaluation` 样本 | P3 | 建议加"无任何工单关闭且无提交 → null"的判定，但属评分规则口径变更，需负责人批准并升 `rules` 版本；本轮不改，交 B 评审 | OPEN |
 | A-ISS-012 | A | A | 1.1.0 | 本机 | 学员提交后轮询 `GET /jobs/{id}` | `data.job.result` 含 `run_id` 与统计 | 已回写 `submission_id/run_id/status/total/passed/failed` | B 在 `e941496` 独立复测 VERIFIED（`api-summary.json` 一致） | P3 | 已修复并经 B 复核，关闭 | CLOSED |
-| A-ISS-014 | B（ISS-B-B-20261204T064908Z-a7e163-01） | A | 1.1.0 | 本机 | 启动会话后查 PM 创建的 DEV-001 | `tickets.source_event_id` 应等于触发事件 ID | 修复前为 NULL（`create_ticket` 未传 `ctx.trigger.eventId`） | e2e 断言"PM 创建的工单记录来源事件"；B 在隔离版本验证 ok | P1 | 已在本提交修复（与 B 补丁等价）；待 B 对集成 SHA 复验 | FIXED |
+| A-ISS-014 | B（ISS-B-B-20261204T064908Z-a7e163-01） | A | 1.1.0 | 本机 | 启动会话后查 PM 创建的 DEV-001 | `tickets.source_event_id` 应等于触发事件 ID | 修复前为 NULL（`create_ticket` 未传 `ctx.trigger.eventId`） | **B 在 `1a899fe` 独立 VERIFIED**（因果探针三true、e2e 75/75）；A 实现与 B 补丁语义等价 | P1 | 已修复并经 B 复核，关闭 | CLOSED |
 | A-ISS-015 | C | A | 1.1.0 | 本机 | 变更需求落地后查 `tickets.requirement_id` | 应等于触发 `REQUIREMENT_CHANGED` 的需求 ID | 已修复：`create_ticket` 传并校验 `requirementId`（跨会话 404） | **B 在 `1bd9f4b` 独立 VERIFIED**（e2e 76/76、字段相等、跨会话 404） | P2 | 已修复并经 B 复核，关闭 | CLOSED |
 | A-ISS-016 | B | A | 1.1.0 | 本机 | 查 `A-20261204T072954Z-sq6p8w` 的 `04_GIT_DELIVERY.md` | 文档 SHA 应与实际提交一致 | 该包 04 写了不存在的 `11e110976f3a…`，实际为 `11e11096330eb…` | 本轮 04 使用 `git rev-parse` 实值；B `E-B-03` | P2 | 已纠正；后续所有包的 commit 一律取实际 rev-parse 结果 | FIXED |
+| A-ISS-017 | C | A | 1.1.0 | 本机 | 学员端查看 BUG-001 列表与详情 | 不得出现隐藏验收用例名称 | 修复前缺陷标题含隐藏用例名（`摘要（H1 …；H2 …）`） | 已修复：决策器只传失败原因，用例名进内部消息；工具侧再剥离长括号枚举；e2e 断言无 `[A-Z]\d ` 泄漏（77/77） | P1 | 待 B 独立复验 | FIXED |
 
 ## 跨角色（C → A）
 

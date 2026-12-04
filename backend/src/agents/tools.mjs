@@ -730,6 +730,7 @@ export const TOOLS = {
         summary: { type: 'string' },
         evidence: { type: 'string' },
         run_id: { type: 'string' },
+        detail: { type: 'string', description: '内部失败明细（不写入学员工单）' },
       },
       required: ['parent_ticket_id', 'summary'],
     },
@@ -745,13 +746,19 @@ export const TOOLS = {
         return ok({ bug_ticket_id: existing.id, code: existing.code, parent_status: parent.status, deduped: true });
       }
       const code = ticketService.nextTicketCode(ctx.session.id, 'bug');
+      // 防御：学员可见字段不得出现隐藏用例名称（长括号枚举一律剥离）
+      const safeSummary =
+        String(args.summary ?? '测试失败')
+          .replace(/（[^）]{12,}）/g, '')
+          .replace(/\([^)]{12,}\)/g, '')
+          .trim() || '测试失败';
       const bug = ticketService.createTicket({
         sessionId: ctx.session.id,
         code,
-        title: `缺陷：${args.summary}`.slice(0, 120),
+        title: `缺陷：${safeSummary}`.slice(0, 120),
         type: 'bug',
         priority: 'P0',
-        description: `${args.summary}\n\n证据：${args.evidence ?? '见测试运行记录'}\n父工单：${parent.code}`,
+        description: `${safeSummary}\n\n证据：${args.evidence ?? '见测试运行记录'}\n父工单：${parent.code}`,
         acceptanceCriteria: [
           '复现的失败用例必须通过',
           '回归用例保持通过',
@@ -764,6 +771,10 @@ export const TOOLS = {
         createdBy: 'qa',
         orderIndex: -1,
       });
+      if (args.detail) {
+        // 隐藏用例名称只作为内部消息保留，供 QA/经理诊断，学员不可见
+        agentSay(ctx, `【缺陷明细·内部】${bug.code}：${args.detail}`, { bug_ticket_id: bug.id }, 'internal');
+      }
       if (parent.status === 'accepting') {
         ticketService.transitionTicket(parent.id, 'fail_acceptance', {
           role: 'system',
