@@ -5,6 +5,22 @@
 > 本仓库按《CareerSim Agents V1.1 项目总体设计与三角色协同开发计划书》组织。
 > **当前进度：A 角色（核心开发）已完成 A-01 ~ A-08，后端可独立运行并通过端到端自测；B、C 角色工作区为空，等待各自开展。**
 
+## 0. 评委快速开始（3 步）
+
+```powershell
+git clone <本仓库地址> CareerSim
+cd CareerSim
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1
+```
+
+脚本会自动：校验 Node 版本 → 生成 `backend/.env` → 初始化数据库 → 启动后端。
+
+- 后端地址：`http://127.0.0.1:8000/api/v1`（健康检查 `/health`）
+- 演示账号：`student01 / Student@123`、`manager01 / Manager@123`
+- 前端：位于 `frontend/`（C 角色交付），启动方式见第 2 节
+- 重置演示数据：`powershell -ExecutionPolicy Bypass -File scripts\start.ps1 -Reset`
+- **不需要 Docker**；Docker 仅用于可选的容器级测试隔离
+
 ## 1. 现在能跑什么
 
 ```powershell
