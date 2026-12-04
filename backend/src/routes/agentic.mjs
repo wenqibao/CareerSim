@@ -7,7 +7,7 @@ import { newId, nowIso, safeJsonParse } from '../core/util.mjs';
 import { emitEvent } from '../core/events.mjs';
 import { requireSession, recordAction, listActions } from '../services/sessions.mjs';
 import { agentList, getAgent } from '../agents/registry.mjs';
-import { redactHidden } from '../core/redaction.mjs';
+import { redactHidden, redactDeep } from '../core/redaction.mjs';
 import { getAgentRun, mapAgentRun } from '../agents/runtime.mjs';
 import { createJob } from '../services/jobs.mjs';
 import { evaluateSession, buildReportSummary, latestReport, listReportsForStudent } from '../services/evaluation.mjs';
@@ -75,7 +75,8 @@ export const agenticRoutes = [
         'SELECT * FROM agent_runs WHERE session_id = ? ORDER BY started_at DESC LIMIT 100',
         session.id,
       );
-      return ctx.ok({ runs: rows.map(mapAgentRun) });
+      const runs = rows.map(mapAgentRun);
+      return ctx.ok({ runs: user.role === 'student' ? redactDeep(runs, session.id) : runs });
     },
   },
   {
@@ -89,8 +90,10 @@ export const agenticRoutes = [
       const user = requireUser(ctx);
       const runRow = getAgentRun(ctx.params.id);
       if (!runRow) throw err.notFound('运行不存在');
-      requireSession(runRow.session_id, user);
-      return ctx.ok({ run: runRow });
+      const session = requireSession(runRow.session_id, user);
+      // 学生视角递归脱敏：工具参数/结果、消息内容、摘要都可能带隐藏用例名
+      const run = user.role === 'student' ? redactDeep(runRow, session.id) : runRow;
+      return ctx.ok({ run });
     },
   },
   {
@@ -186,7 +189,7 @@ export const agenticRoutes = [
         'SELECT * FROM business_events WHERE session_id = ? ORDER BY created_at ASC LIMIT 300',
         session.id,
       );
-      return ctx.ok({
+      const eventsPayload = {
         events: rows.map((row) => ({
           id: row.id,
           type: row.type,
@@ -206,7 +209,8 @@ export const agenticRoutes = [
           detail: safeJsonParse(a.detail, {}),
           created_at: a.created_at,
         })),
-      });
+      };
+      return ctx.ok(user.role === 'student' ? redactDeep(eventsPayload, session.id) : eventsPayload);
     },
   },
   {
@@ -221,12 +225,13 @@ export const agenticRoutes = [
       const session = requireSession(ctx.params.id, user);
       const evaluation = evaluateSession(session.id);
       const report = latestReport(session.id);
-      return ctx.ok({
+      const payload = {
         evaluation,
         report,
         summary_preview: report ? report.summary : buildReportSummary(evaluation),
         rules_version: evaluation.rules_version,
-      });
+      };
+      return ctx.ok(user.role === 'student' ? redactDeep(payload, session.id) : payload);
     },
   },
   {

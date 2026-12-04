@@ -226,15 +226,28 @@ const bugText = `${bug1?.title ?? ''}|${bug1?.description ?? ''}`;
       WHERE r.session_id = ? AND tr.hidden = 1 AND tr.case_name IS NOT NULL`,
     sessionId,
   ).map((r) => r.name);
-  const detail = await api('GET', `/tickets/${bug1.id}`, { token: studentToken });
-  const msgs = await api('GET', `/sessions/${sessionId}/messages`, { token: studentToken });
-  const listAgain = await api('GET', `/sessions/${sessionId}/tickets`, { token: studentToken });
-  const visible = JSON.stringify({ detail: detail.body, msgs: msgs.body, list: listAgain.body });
+  const detail = await api('GET', '/tickets/' + bug1.id, { token: studentToken });
+  const msgs = await api('GET', '/sessions/' + sessionId + '/messages', { token: studentToken });
+  const listAgain = await api('GET', '/sessions/' + sessionId + '/tickets', { token: studentToken });
+  const runsList = await api('GET', '/sessions/' + sessionId + '/agent-runs', { token: studentToken });
+  const events = await api('GET', '/sessions/' + sessionId + '/events', { token: studentToken });
+  const testRuns = await api('GET', '/sessions/' + sessionId + '/test-runs', { token: studentToken });
+  const runIds = (runsList.data?.runs ?? []).slice(0, 5).map((r) => r.id);
+  const runDetails = [];
+  for (const id of runIds) runDetails.push(await api('GET', '/agent-runs/' + id, { token: studentToken }));
+  const visible = JSON.stringify({ detail, msgs, listAgain, runsList, events, testRuns, runDetails });
   const hits = hiddenNames.filter((n) => n && visible.includes(n));
-  check('学生可见出口零隐藏用例名（列表/详情/消息）', hiddenNames.length > 0 && hits.length === 0, {
+  check('学生可见出口零隐藏用例名（工单/消息/运行/事件/测试）', hiddenNames.length > 0 && hits.length === 0, {
     hidden_total: hiddenNames.length,
-    leaked: hits,
+    leaked: hits.slice(0, 5),
   });
+  // 旧库存量：模拟修复前的历史行，读取时也必须脱敏
+  const legacyName = hiddenNames[0];
+  const { run: dbRun2 } = await import('../src/db/index.mjs');
+  dbRun2('INSERT INTO agent_messages (id, session_id, agent, role, content, visibility, meta, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'msg_legacy_leak', sessionId, 'qa', 'agent', '历史记录命中 ' + legacyName, 'shared', '{}', new Date().toISOString());
+  const legacyMsgs = await api('GET', '/sessions/' + sessionId + '/messages', { token: studentToken });
+  check('旧库存量读取同样脱敏', !JSON.stringify(legacyMsgs).includes(legacyName), { leaked: JSON.stringify(legacyMsgs).includes(legacyName) });
 }
 check(
   '缺陷工单不泄露隐藏用例名称（学员可见字段）',

@@ -2,6 +2,7 @@
 import { get } from '../db/index.mjs';
 import { err } from '../core/errors.mjs';
 import { requireUser } from '../core/auth.mjs';
+import { redactDeep } from '../core/redaction.mjs';
 import { config } from '../config.mjs';
 import { requireSession, recordAction } from '../services/sessions.mjs';
 import { listSubmissions, createSubmission, getSubmission, mapSubmission } from '../services/submissions.mjs';
@@ -70,7 +71,8 @@ export const verifyRoutes = [
       const user = requireUser(ctx);
       const session = requireSession(ctx.params.id, user);
       const runs = listTestRunsForSession(session.id);
-      return ctx.ok({ runs: user.role === 'student' ? runs.map((r) => ({ ...r, output_excerpt: '' })) : runs });
+      const payload = user.role === 'student' ? redactDeep(runs.map((r) => ({ ...r, output_excerpt: '' })), session.id) : runs;
+      return ctx.ok({ runs: payload });
     },
   },
   {
@@ -84,11 +86,12 @@ export const verifyRoutes = [
       const user = requireUser(ctx);
       const runRow = getTestRun(ctx.params.id);
       if (!runRow) throw err.notFound('测试运行不存在');
-      requireSession(runRow.session_id, user);
+      const session = requireSession(runRow.session_id, user);
       const full = user.role !== 'student';
       const detail = getTestRun(runRow.id, { maskHidden: !full });
       if (!full) detail.output_excerpt = '';
-      return ctx.ok({ run: detail });
+      const run = full ? detail : redactDeep(detail, session.id);
+      return ctx.ok({ run });
     },
   },
   {
