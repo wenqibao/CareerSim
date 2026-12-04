@@ -1,9 +1,9 @@
 # G22 证据汇总
 
 status: PASS
-commit: dcfea234470538aac38d0604da780fd652e2cca5
+commit: aeb0b7dba197c1d122984ad45ec2a082d6130ebf
 docker: 29.10.1 / node:24-alpine / local=sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c / evidence=sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
-ages_hours: probe=0 e2e=0.03 (max 6)
+ages_hours: probe=0.01 e2e=0.03 (max 6)
 
 ## 检查项
 PASS  docker_available_now

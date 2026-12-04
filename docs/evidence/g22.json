@@ -1,12 +1,12 @@
 {
   "status": "PASS",
   "failed_checks": [],
-  "commit": "dcfea234470538aac38d0604da780fd652e2cca5",
+  "commit": "aeb0b7dba197c1d122984ad45ec2a082d6130ebf",
   "max_age_hours": 6,
-  "generated_at": "2026-12-04T13:37:47.652Z",
+  "generated_at": "2026-12-04T13:37:53.566Z",
   "host": {
     "platform": "win32",
-    "node": "v24.15.0"
+    "node": "v24.21.0"
   },
   "docker": {
     "available": true,
@@ -30,7 +30,7 @@
     "-v <tmpDir>:/tmp:rw"
   ],
   "ages_hours": {
-    "probe": 0,
+    "probe": 0.01,
     "e2e": 0.03
   },
   "commands": {
