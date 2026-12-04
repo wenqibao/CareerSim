@@ -1,0 +1,25 @@
+# 问题跟踪（A 角色发现的已知问题）
+
+> 本表只登记 A 在开发自测中发现、尚未关闭的问题，**不代替 B 的独立缺陷清单**。
+> 字段按计划书 2.3 定义；状态机：OPEN → ASSIGNED → FIXED → VERIFIED → CLOSED。
+
+| 编号 | 发现角色 | 责任角色 | 版本 | 环境 | 复现步骤 | 预期 | 实际 | 证据 | 严重度 | 修复建议 | 状态 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A-ISS-001 | A | A / 负责人 | 1.1.0 | 本机 | 启动后端后查看 `GET /api/v1/meta/config` | Agent 调用真实模型 | `model_mode=rule`，未配置 `LLM_*` | `/meta/config`、`agent_runs.mode` | P1 | 配置模型网关与密钥后由 B 复验模型路径；未复验前演示口径必须说明"规则模式" | OPEN |
+| A-ISS-002 | A | A | 1.1.0 | 本机 | 学员登录后调用 `GET /test-runs/{id}` | 隐藏用例名与消息不可见 | 已脱敏为 `hidden_case_#n` 且 message 为空 | e2e 断言"隐藏用例对学员脱敏" | P2 | 后续若新增文件/导出接口，需纳入同一脱敏规则并由 B 复核 | OPEN |
+| A-ISS-003 | A | A / 负责人 | 1.1.0 | 本机 | 审视 `src/testing/executor.mjs` 执行方式 | 容器级隔离或等效受限沙箱 | 使用 Node 权限模型，未限制网络系统调用 | `docs/A_TECH_DECISION.md` D-02 | P1 | 引入网络型场景前升级为容器或独立沙箱；演示场景当前无网络调用 | OPEN |
+| A-ISS-004 | A | A | 1.1.0 | 本机 | 进程崩溃时存在 `processing` 事件 | 重启后事件可恢复 | 已实现启动时将 `processing` 回置 `pending` 并重新调度 | `events.mjs startDispatcher` | P2 | 需 B 通过人为 kill 进程验证恢复行为 | OPEN |
+| A-ISS-005 | A | A | 1.1.0 | 本机 | 学员未领单直接 `POST /sessions/{id}/submissions` | 提交被拒绝并给出状态说明 | 返回 409 `TICKET_STATE_INVALID` | 接口实现 | P3 | 属设计约束；前端应在未领单时禁用提交按钮 | OPEN |
+| A-ISS-006 | A | A | 1.1.0 | 本机 | 经理 `PATCH /manager/tickets/{id}` 传入其他学员 `assignee_id` | 应校验该学员属于会话 | 仅更新字段，未校验会话归属 | 接口实现 | P2 | 增加"学员必须属于该会话"校验；需与 B 确认是否属必修 | OPEN |
+| A-ISS-007 | A | B | 1.1.0 | 本机 | 以不同自测次数复算 `test_validation` 维度 | 评分规则需评审确认合理性 | 规则按文档执行，但权重与公式未经职业专家验证 | `docs/EVALUATION_RULES.md` | P2 | 由 B/负责人评审公式；如调整需升 `rules` 版本并同步合同 | OPEN |
+| A-ISS-008 | A | C | 1.1.0 | 本机 | 前端读取 `GET /sessions/{id}/events` | 事件按发生顺序展示 | 后端按 `created_at` 升序返回 | 契约 | P3 | C 端需同时展示事件状态与失败原因，不得只画成功态 | OPEN |
+| A-ISS-009 | A | A / B | 1.1.0 | 本机 | 审视隔离运行目录结构 | 学员代码完全不可达隐藏用例 | 隐藏用例注入同一运行目录的 `__hidden__/`，Node 权限模型按目录授权，理论上学员代码可在导入期读取该目录 | `src/testing/executor.mjs` | P2 | 现有缓解：学员代码无返回值通道（`output_excerpt` 对学员置空、用例名脱敏）；后续计划把隐藏用例移到独立目录并拆分读权限，需 B 用真实逃逸尝试验证 | OPEN |
+
+## 已关闭
+
+| 编号 | 问题 | 修复 | 验证 |
+| --- | --- | --- | --- |
+| A-ISS-000 | 测试结果未映射 `case_name` 导致 `test_runs` 写入失败 | 执行器改为显式映射字段 | e2e 全量通过 |
+| A-ISS-00A | 隐藏套件目录调整后 `select_test_suite` 找不到 `race/errors` 套件 | 注册四个套件并重建目录 | e2e 三次失败-修复循环通过 |
+| A-ISS-00B | 结项条件在"未来工单尚未创建"时误判，提前触发 TRAINING_COMPLETED | 改为模板全部创建且验收通过才结项，在 TICKET_ACCEPTED 后判定 | 事件序列中 TRAINING_COMPLETED 位于最后 |
+| A-ISS-00C | Agent 工具连续重复调用导致 QA 在验收通过后被终止 | 决策器补 `submit_review` 已调用即结束 | 24 次运行全部 succeeded |

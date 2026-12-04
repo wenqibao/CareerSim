@@ -1,0 +1,23 @@
+# 依赖与运行时产物（A 角色维护）
+node_modules/
+backend/node_modules/
+
+# 本地数据库与运行目录
+backend/data/
+backend/.env
+
+# 测试/运行临时产物
+.tmp*
+*.log
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+
+# 提交物之外的本地产物
+docs/evidence/*.tmp
+dist/
+
+# 内部计划书原件（发布到公开仓库时不上传）
+docs/plan.pdf

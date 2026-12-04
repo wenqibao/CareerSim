@@ -1,0 +1,407 @@
+// 端到端自测（A-08）：从登录到交付评价，全链路走真实 HTTP 与真实测试执行。
+// 运行： node tools/e2e.mjs
+// 输出： docs/evidence/e2e-run.json + 控制台断言摘要 + 退出码
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const backendRoot = path.resolve(here, '..');
+const workspaceRoot = path.resolve(backendRoot, '..');
+
+// 独立数据库，避免污染演示库
+process.env.DB_PATH = 'data/e2e.db';
+for (const suffix of ['', '-wal', '-shm']) {
+  fs.rmSync(path.join(backendRoot, 'data', `e2e.db${suffix}`), { force: true });
+}
+
+const { startServer } = await import('../src/server.mjs');
+const { waitForIdle } = await import('../src/core/events.mjs');
+const { config } = await import('../src/config.mjs');
+const { closeDb } = await import('../src/db/index.mjs');
+
+const startedAt = Date.now();
+const assertions = [];
+const steps = [];
+const failures = [];
+
+function check(name, condition, detail = null) {
+  const record = { name, ok: Boolean(condition), detail };
+  assertions.push(record);
+  if (!record.ok) failures.push(record);
+  process.stdout.write(`${record.ok ? 'PASS' : 'FAIL'}  ${name}${record.ok || !detail ? '' : `  → ${JSON.stringify(detail)}`}\n`);
+  return record.ok;
+}
+
+function step(name, info = {}) {
+  steps.push({ name, at: Date.now() - startedAt, ...info });
+  process.stdout.write(`\n=== ${name} ===\n`);
+}
+
+const { server, port } = await startServer({ port: 0, dbPath: config.dbPath });
+const base = `http://127.0.0.1:${port}${config.apiPrefix}`;
+process.stdout.write(`server ready: ${base}\n`);
+
+async function api(method, p, { token, body } = {}) {
+  const headers = {};
+  if (body) headers['content-type'] = 'application/json';
+  if (token) headers.authorization = `Bearer ${token}`;
+  const res = await fetch(`${base}${p}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let json = null;
+  try {
+    json = await res.json();
+  } catch {
+    json = { code: 'NO_BODY', message: 'empty response' };
+  }
+  return { status: res.status, ...json };
+}
+
+async function login(username, password) {
+  const res = await api('POST', '/auth/login', { body: { username, password } });
+  if (res.status !== 200) throw new Error(`登录失败 ${username}: ${JSON.stringify(res)}`);
+  return res.data.access_token;
+}
+
+async function pollJob(jobId, timeoutMs = 60000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const res = await api('GET', `/jobs/${jobId}`, { token: studentToken });
+    if (res.data?.job?.status === 'succeeded' || res.data?.job?.status === 'failed') return res.data.job;
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  throw new Error(`job 超时: ${jobId}`);
+}
+
+async function idle(label) {
+  const ok = await waitForIdle({ timeoutMs: 90000 });
+  if (!ok) check(`事件队列在 ${label} 后清空`, false, { pending: 'timeout' });
+  return ok;
+}
+
+async function ticketsOf(sessionId, token) {
+  const res = await api('GET', `/sessions/${sessionId}/tickets`, { token });
+  return res.data.tickets;
+}
+
+async function findFile(sessionId, token, filePath) {
+  const res = await api('GET', `/sessions/${sessionId}/files`, { token });
+  return res.data.files.find((f) => f.path === filePath);
+}
+
+async function writeFile(sessionId, token, filePath, content) {
+  const meta = await findFile(sessionId, token, filePath);
+  const res = await api('PUT', `/sessions/${sessionId}/files/${meta.id}`, {
+    token,
+    body: { content, base_version: meta.version },
+  });
+  if (res.status !== 200) throw new Error(`写文件失败 ${filePath}: ${JSON.stringify(res)}`);
+  return res.data.file;
+}
+
+async function submit(sessionId, token, ticketId, summary) {
+  const res = await api('POST', `/sessions/${sessionId}/submissions`, {
+    token,
+    body: { ticket_id: ticketId, summary },
+  });
+  if (res.status !== 202) throw new Error(`提交失败: ${JSON.stringify(res)}`);
+  const job = await pollJob(res.data.job_id);
+  await idle('提交处理');
+  return { submission: res.data.submission, job };
+}
+
+async function claim(sessionId, token, ticketId) {
+  const res = await api('POST', `/tickets/${ticketId}/claim`, { token, body: {} });
+  if (res.status !== 200) throw new Error(`领单失败: ${JSON.stringify(res)}`);
+  return res.data.ticket;
+}
+
+const studentToken = await login('student01', 'Student@123');
+const managerToken = await login('manager01', 'Manager@123');
+process.stdout.write('登录成功: student01 / manager01\n');
+
+// ---------------------------------------------------------------- 1. 权限
+step('认证与权限');
+{
+  const noAuth = await api('GET', '/sessions');
+  check('未认证访问被拒绝（401）', noAuth.status === 401, noAuth);
+  const badPwd = await api('POST', '/auth/login', { body: { username: 'student01', password: 'wrong' } });
+  check('错误密码被拒绝（401）', badPwd.status === 401, badPwd.status);
+  const studentHitManager = await api('GET', '/manager/dashboard', { token: studentToken });
+  check('学员访问经理端被拒绝（403）', studentHitManager.status === 403, studentHitManager.status);
+  const managerHitStudent = await api('GET', '/students/me/profile', { token: managerToken });
+  check('经理访问学员专属接口被拒绝（403）', managerHitStudent.status === 403, managerHitStudent.status);
+  const health = await api('GET', '/health');
+  check('健康检查可用', health.status === 200 && health.data.db_ready === true);
+}
+
+// ---------------------------------------------------------------- 2. 建档
+step('项目与会话');
+const projects = await api('GET', '/projects', { token: studentToken });
+check('项目列表可用', projects.status === 200 && projects.data.projects.length >= 1);
+const project = projects.data.projects[0];
+const created = await api('POST', '/sessions', {
+  token: studentToken,
+  body: { project_id: project.id, mode: 'training' },
+});
+check('创建会话成功（201）', created.status === 201, created);
+const sessionId = created.data.session.id;
+const started = await api('POST', `/sessions/${sessionId}/start`, { token: studentToken, body: {} });
+check('启动会话成功', started.status === 200 && started.data.session.status === 'running', started);
+await idle('会话启动');
+
+let tickets = await ticketsOf(sessionId, studentToken);
+const dev1 = tickets.find((t) => t.code === 'DEV-001');
+check('PM 自动派发 DEV-001', Boolean(dev1), tickets.map((t) => t.code));
+check('DEV-001 处于待领取', dev1?.status === 'pending', dev1?.status);
+
+const files = await api('GET', `/sessions/${sessionId}/files`, { token: studentToken });
+check('工作区已播种（含源码与公开测试）', files.data.files.length >= 5, files.data.files.length);
+const storeFile = files.data.files.find((f) => f.path === 'src/weatherStore.js');
+check('工作区包含 src/weatherStore.js', Boolean(storeFile));
+
+// 版本冲突保护（不写入任何内容）
+const conflict = await api('PUT', `/sessions/${sessionId}/files/${storeFile.id}`, {
+  token: studentToken,
+  body: { content: '// stale write', base_version: 999 },
+});
+check(
+  '文件版本冲突返回 409 并带最新内容',
+  conflict.status === 409 && Boolean(conflict.details?.current_content),
+  conflict.status,
+);
+
+// ---------------------------------------------------------------- 3. 公开自测
+step('公开测试（初始缺陷）');
+const publicRunReq = await api('POST', `/sessions/${sessionId}/test-runs`, {
+  token: studentToken,
+  body: { suite: 'public' },
+});
+check('公开测试返回 202 + job_id', publicRunReq.status === 202 && Boolean(publicRunReq.data.job_id));
+const publicJob = await pollJob(publicRunReq.data.job_id);
+check('公开测试真实执行完成', publicJob.status === 'succeeded', publicJob);
+check('初始代码公开测试通过', publicJob.result?.status === 'passed', publicJob.result);
+const publicRun = await api('GET', `/test-runs/${publicJob.result.run_id}`, { token: studentToken });
+check('学员可见公开用例明细', publicRun.data.run.results.length >= 3, publicRun.data.run.results.length);
+
+// ---------------------------------------------------------------- 4. 第一轮失败
+step('第一轮提交：真实测试失败 → 缺陷 → 返工');
+const claimDev1 = await claim(sessionId, studentToken, dev1.id);
+check('领取 DEV-001 后进入进行中', claimDev1.status === 'in_progress', claimDev1.status);
+const round1 = await submit(sessionId, studentToken, dev1.id, '提交当前工作区状态，验证验收流程与基线用例的失败情况。');
+check('提交返回真实测试结果', round1.job.status === 'succeeded', round1.job);
+tickets = await ticketsOf(sessionId, studentToken);
+const dev1After = tickets.find((t) => t.code === 'DEV-001');
+check('初始代码验收失败（DEV-001 转返工）', dev1After.status === 'rework', dev1After.status);
+const bug1 = tickets.find((t) => t.type === 'bug');
+check('QA 自动创建缺陷工单', Boolean(bug1), tickets.map((t) => `${t.code}:${t.status}`));
+check('缺陷工单关联父工单并置为 P0', bug1?.priority === 'P0' && bug1?.parent_ticket_id === dev1.id, bug1?.priority);
+
+const failedRun = await api('GET', `/sessions/${sessionId}/test-runs`, { token: managerToken });
+const firstFailed = failedRun.data.runs.find((r) => r.status === 'failed');
+check('存在真实失败测试记录', Boolean(firstFailed), failedRun.data.runs.map((r) => r.status));
+const masked = await api('GET', `/test-runs/${firstFailed.id}`, { token: studentToken });
+const hiddenCases = masked.data.run.results.filter((r) => r.case_name.startsWith('hidden_case_#'));
+check('隐藏用例对学员脱敏（不泄露用例名与消息）', hiddenCases.length > 0 && hiddenCases.every((c) => c.message === ''));
+
+// 导师协作：真实求助 → 导师读取测试证据与差异 → 分级指导
+step('导师协作（真实求助链路）');
+const mentorReq = await api('POST', `/sessions/${sessionId}/mentor/messages`, {
+  token: studentToken,
+  body: { message: '连续切换城市时结果不稳定，我该怎么定位？', level: 'L2', ticket_id: dev1.id },
+});
+check('导师求助返回 202', mentorReq.status === 202, mentorReq.status);
+const mentorJob = await pollJob(mentorReq.data.job_id);
+check('导师 Agent 执行完成', mentorJob.status === 'succeeded', mentorJob);
+const messages = await api('GET', `/sessions/${sessionId}/messages`, { token: studentToken });
+const hint = messages.data.messages.find((m) => m.agent === 'mentor' && m.meta?.hint_level);
+check('导师给出分级指导（L2）', Boolean(hint) && hint.meta.hint_level === 'L2', hint?.meta?.hint_level);
+check('指导内容引用真实测试证据', Boolean(hint) && /测试|用例|通过/.test(hint.content), hint?.content?.slice(0, 60));
+
+// ---------------------------------------------------------------- 5. 部分修复
+step('第二轮：只修竞态（部分修复）');
+const stage1 = fs.readFileSync(path.join(backendRoot, 'hidden', 'weather-console', 'reference', 'stage1_race.js'), 'utf8');
+await claim(sessionId, studentToken, bug1.id);
+await writeFile(sessionId, studentToken, 'src/weatherStore.js', stage1);
+const round2 = await submit(sessionId, studentToken, bug1.id, '按请求序号丢弃过期响应，修复竞态；错误处理另行处理。');
+check('部分修复提交执行成功', round2.job.status === 'succeeded', round2.job);
+tickets = await ticketsOf(sessionId, studentToken);
+check('DEV-001 验收通过', tickets.find((t) => t.code === 'DEV-001').status === 'done', tickets.find((t) => t.code === 'DEV-001').status);
+check('缺陷工单闭环为已完成', tickets.find((t) => t.id === bug1.id).status === 'done');
+check('PM 顺序派发 DEV-002', Boolean(tickets.find((t) => t.code === 'DEV-002')));
+check('客户 Agent 发布需求变更 CHG-001', Boolean(tickets.find((t) => t.code === 'CHG-001')));
+
+// ---------------------------------------------------------------- 6. 第二轮失败与修复
+step('第三轮：DEV-002 错误处理');
+tickets = await ticketsOf(sessionId, studentToken);
+const dev2 = tickets.find((t) => t.code === 'DEV-002');
+await claim(sessionId, studentToken, dev2.id);
+await submit(sessionId, studentToken, dev2.id, '错误处理尚未改动，先提交验证基线用例的失败范围。');
+tickets = await ticketsOf(sessionId, studentToken);
+check('DEV-002 未修复时验收失败', tickets.find((t) => t.code === 'DEV-002').status === 'rework');
+const bug2 = tickets.filter((t) => t.type === 'bug').find((t) => t.parent_ticket_id === dev2.id);
+check('DEV-002 产生独立缺陷工单', Boolean(bug2));
+
+const stage2 = fs.readFileSync(path.join(backendRoot, 'hidden', 'weather-console', 'reference', 'stage2_errors.js'), 'utf8');
+await claim(sessionId, studentToken, bug2.id);
+await writeFile(sessionId, studentToken, 'src/weatherStore.js', stage2);
+await submit(sessionId, studentToken, bug2.id, '区分城市不存在与上游异常，失败时复位 loading 并提供 retryLast 重试入口。');
+tickets = await ticketsOf(sessionId, studentToken);
+check('DEV-002 修复后验收通过', tickets.find((t) => t.code === 'DEV-002').status === 'done', tickets.find((t) => t.code === 'DEV-002').status);
+
+// ---------------------------------------------------------------- 7. 变更需求
+step('第四轮：变更需求 CHG-001（最近查询记录）');
+tickets = await ticketsOf(sessionId, studentToken);
+const chg = tickets.find((t) => t.code === 'CHG-001');
+await claim(sessionId, studentToken, chg.id);
+await submit(sessionId, studentToken, chg.id, '最近查询记录尚未实现，先提交确认变更验收用例的失败范围。');
+tickets = await ticketsOf(sessionId, studentToken);
+check('CHG-001 未实现时验收失败', tickets.find((t) => t.code === 'CHG-001').status === 'rework');
+const bug3 = tickets.filter((t) => t.type === 'bug').find((t) => t.parent_ticket_id === chg.id);
+check('CHG-001 产生缺陷工单', Boolean(bug3));
+
+const full = fs.readFileSync(path.join(backendRoot, 'hidden', 'weather-console', 'reference', 'weatherStore.js'), 'utf8');
+await claim(sessionId, studentToken, bug3.id);
+await writeFile(sessionId, studentToken, 'src/weatherStore.js', full);
+await submit(sessionId, studentToken, bug3.id, '实现最近查询记录：最新在前、去重、最多 5 条，失败不写入。');
+tickets = await ticketsOf(sessionId, studentToken);
+check('CHG-001 实现后验收通过', tickets.find((t) => t.code === 'CHG-001').status === 'done', tickets.find((t) => t.code === 'CHG-001').status);
+
+// ---------------------------------------------------------------- 8. 交付与评价
+step('交付与能力评价');
+await idle('全部验收');
+const sessionDetail = await api('GET', `/sessions/${sessionId}`, { token: studentToken });
+check('会话进入已完成', sessionDetail.data.session.status === 'completed', sessionDetail.data.session.status);
+tickets = await ticketsOf(sessionId, studentToken);
+check('生成交付记录工单 DELIVER-001', tickets.some((t) => t.code === 'DELIVER-001'), tickets.map((t) => t.code));
+
+const evaluation = await api('GET', `/sessions/${sessionId}/evaluation`, { token: studentToken });
+const evalData = evaluation.data.evaluation;
+check('评价报告已生成', Boolean(evaluation.data.report), evaluation.data.report?.id);
+check('评价含 6 个维度', evalData.dimensions.length === 6, evalData.dimensions.length);
+check('缺证据维度标记未评估（不为 0）', evalData.dimensions.every((d) => d.evaluated || d.score === null));
+check('评价覆盖率可追溯', typeof evalData.coverage.percent === 'number', evalData.coverage);
+
+const profile = await api('GET', '/students/me/profile', { token: studentToken });
+check('学员画像已更新', Boolean(profile.data.profile) && profile.data.profile.version >= 1, profile.data.profile?.version);
+
+// ---------------------------------------------------------------- 9. Agent 真实性
+step('Agent 与事件追溯');
+const agentRuns = await api('GET', `/sessions/${sessionId}/agent-runs`, { token: managerToken });
+const runs = agentRuns.data.runs;
+for (const agent of ['pm', 'qa', 'mentor', 'customer', 'evaluator']) {
+  if (agent === 'mentor') continue;
+  check(`Agent ${agent} 有真实运行记录`, runs.some((r) => r.agent === agent), runs.map((r) => r.agent));
+}
+check('Agent 运行模式如实标注', runs.every((r) => ['rule', 'model'].includes(r.mode)));
+check('Agent 运行有终止状态', runs.every((r) => ['succeeded', 'failed', 'terminated'].includes(r.status)));
+
+const runDetail = await api('GET', `/agent-runs/${runs[0].id}`, { token: managerToken });
+check('运行详情包含真实工具调用', runDetail.data.run.tool_calls.length >= 1, runDetail.data.run.tool_calls.length);
+
+const events = await api('GET', `/sessions/${sessionId}/events`, { token: managerToken });
+const eventTypes = new Set(events.data.events.map((e) => e.type));
+for (const type of ['SESSION_STARTED', 'CODE_SUBMITTED', 'TEST_FAILED', 'BUG_CREATED', 'TICKET_ACCEPTED', 'REQUIREMENT_CHANGED', 'TRAINING_COMPLETED', 'PROFILE_UPDATED']) {
+  check(`事件 ${type} 已发生`, eventTypes.has(type));
+}
+check('事件无失败状态（全部处理完成）', events.data.events.every((e) => e.status === 'done'), events.data.events.filter((e) => e.status !== 'done').map((e) => e.type));
+
+// ---------------------------------------------------------------- 10. 双端一致
+step('经理端与双端一致性');
+const dashboard = await api('GET', '/manager/dashboard', { token: managerToken });
+check('驾驶舱返回真实统计', dashboard.status === 200 && dashboard.data.metrics.sessions_total >= 1, dashboard.data.metrics);
+check('驾驶舱测试通过率有数据', dashboard.data.metrics.test_runs_total >= 4, dashboard.data.metrics.test_runs_total);
+
+const managerTickets = await api('GET', `/manager/tickets?session_id=${sessionId}`, { token: managerToken });
+const studentTickets = await ticketsOf(sessionId, studentToken);
+check('同一会话工单在两端一致', managerTickets.data.tickets.length === studentTickets.length, {
+  manager: managerTickets.data.tickets.length,
+  student: studentTickets.length,
+});
+
+const intervention = await api('PATCH', `/manager/tickets/${studentTickets[0].id}`, {
+  token: managerToken,
+  body: { priority: 'P1', reason: '联调演示：调整优先级' },
+});
+check('经理人工干预成功并留痕', intervention.status === 200, intervention.status);
+const forbiddenStatus = await api('PATCH', `/manager/tickets/${studentTickets[0].id}`, {
+  token: managerToken,
+  body: { status: 'done', reason: '尝试跳过验收' },
+});
+check('经理不得直接改工单状态', forbiddenStatus.status === 403, forbiddenStatus.status);
+
+const managerReports = await api('GET', '/manager/reports', { token: managerToken });
+check('经理端可查看评价报告', managerReports.data.reports.length >= 1, managerReports.data.reports.length);
+
+const studentDetail = await api('GET', `/manager/students/${(await api('GET', '/auth/me', { token: studentToken })).data.user.id}`, {
+  token: managerToken,
+});
+check('经理端查看学员详情与画像', studentDetail.data.sessions.length >= 1 && Boolean(studentDetail.data.profile));
+
+// 受信任测试资产保护（安全探针放在评价生成之后，避免污染学员评分证据）
+const finalFiles = await api('GET', `/sessions/${sessionId}/files`, { token: studentToken });
+const testFile = finalFiles.data.files.find((f) => f.path === 'tests/public/weatherStore.test.js');
+const testEdit = await api('PUT', `/sessions/${sessionId}/files/${testFile.id}`, {
+  token: studentToken,
+  body: { content: '// 试图修改验收用例', base_version: testFile.version },
+});
+check('学员修改受信任测试文件被拒绝（403）', testEdit.status === 403, testEdit.status);
+
+// 登出后令牌失效
+const logout = await api('POST', '/auth/logout', { token: managerToken, body: {} });
+check('退出登录成功', logout.status === 200 && logout.data.revoked === true);
+const afterLogout = await api('GET', '/manager/dashboard', { token: managerToken });
+check('退出后令牌立即失效（401）', afterLogout.status === 401, afterLogout.status);
+
+// ---------------------------------------------------------------- 汇总
+const summaryToken = await login('manager01', 'Manager@123');
+const summary = {
+  started_at: new Date(startedAt).toISOString(),
+  duration_ms: Date.now() - startedAt,
+  base_url: base,
+  session_id: sessionId,
+  total: assertions.length,
+  passed: assertions.filter((a) => a.ok).length,
+  failed: failures.length,
+  assertions,
+  steps,
+  tickets: (await ticketsOf(sessionId, studentToken)).map((t) => ({
+    code: t.code,
+    type: t.type,
+    status: t.status,
+    priority: t.priority,
+  })),
+  test_runs: (await api('GET', `/sessions/${sessionId}/test-runs`, { token: summaryToken })).data.runs.map((r) => ({
+    suite: r.suite,
+    kind: r.kind,
+    status: r.status,
+    total: r.total,
+    passed: r.passed,
+    failed: r.failed,
+  })),
+  events: (await api('GET', `/sessions/${sessionId}/events`, { token: summaryToken })).data.events.map((e) => e.type),
+  evaluation: {
+    total_score: evalData.total_score,
+    coverage: evalData.coverage,
+    dimensions: evalData.dimensions.map((d) => ({ name: d.name, score: d.score, evaluated: d.evaluated })),
+  },
+  agent_runs: runs.map((r) => ({ agent: r.agent, mode: r.mode, status: r.status, steps: r.steps })),
+};
+
+const evidenceDir = path.join(workspaceRoot, 'docs', 'evidence');
+fs.mkdirSync(evidenceDir, { recursive: true });
+fs.writeFileSync(path.join(evidenceDir, 'e2e-run.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8');
+
+process.stdout.write(`\n结果：${summary.passed}/${summary.total} 通过，失败 ${summary.failed}\n`);
+if (failures.length) {
+  process.stdout.write(`失败断言:\n${failures.map((f) => ` - ${f.name} ${JSON.stringify(f.detail)}`).join('\n')}\n`);
+}
+process.stdout.write(`证据: docs/evidence/e2e-run.json\n`);
+
+server.close();
+await new Promise((resolve) => setTimeout(resolve, 200));
+closeDb();
+process.exit(failures.length === 0 ? 0 : 1);

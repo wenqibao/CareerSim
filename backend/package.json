@@ -1,0 +1,19 @@
+{
+  "name": "caresim-backend",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CareerSim Agents 后端（A 角色）：认证/会话/工单/工作区/真实测试执行/五 Agent 运行时/事件驱动/评价",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "init": "node tools/init.mjs",
+    "reset": "node tools/init.mjs --reset",
+    "contracts": "node tools/gen-contracts.mjs",
+    "test": "node tests/unit.test.mjs",
+    "e2e": "node tools/e2e.mjs",
+    "smoke": "node tools/smoke.mjs"
+  }
+}

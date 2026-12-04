@@ -1,0 +1,2289 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CareerSim Agents API",
+    "version": "1.1.0",
+    "description": "基于多 Agent 协同的虚拟企业岗位实训与能力评价平台后端接口合同。所有路径以 /api/v1 为前缀，统一响应 { code, message, data, request_id }。"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000"
+    }
+  ],
+  "tags": [
+    {
+      "name": "元信息"
+    },
+    {
+      "name": "认证"
+    },
+    {
+      "name": "项目"
+    },
+    {
+      "name": "会话"
+    },
+    {
+      "name": "工单"
+    },
+    {
+      "name": "工作区"
+    },
+    {
+      "name": "验证"
+    },
+    {
+      "name": "Agent"
+    },
+    {
+      "name": "评价"
+    },
+    {
+      "name": "经理端"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque"
+      }
+    },
+    "schemas": {
+      "Envelope": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "0 表示成功，其余为错误码"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "nullable": true
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ]
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "元信息"
+        ],
+        "summary": "健康检查",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/meta/agents": {
+      "get": {
+        "tags": [
+          "元信息"
+        ],
+        "summary": "五类 Agent 目录与工具白名单",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/meta/config": {
+      "get": {
+        "tags": [
+          "元信息"
+        ],
+        "summary": "前端可见的运行配置",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "认证"
+        ],
+        "summary": "账号密码登录",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "description": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "description": "string"
+                  }
+                },
+                "required": [
+                  "username",
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "认证"
+        ],
+        "summary": "当前用户与角色",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "认证"
+        ],
+        "summary": "退出并撤销令牌",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/projects": {
+      "get": {
+        "tags": [
+          "项目"
+        ],
+        "summary": "可用项目列表",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/projects/:id": {
+      "get": {
+        "tags": [
+          "项目"
+        ],
+        "summary": "项目详情与任务模板",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions": {
+      "post": {
+        "tags": [
+          "会话"
+        ],
+        "summary": "创建实训会话（经理可指定 student_id）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "project_id": {
+                    "type": "string",
+                    "description": "string"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "description": "training|assessment"
+                  },
+                  "student_id": {
+                    "type": "string",
+                    "description": "string（经理必填）"
+                  }
+                },
+                "required": [
+                  "project_id",
+                  "mode",
+                  "student_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "会话"
+        ],
+        "summary": "本人历史会话（经理可查全部）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id": {
+      "get": {
+        "tags": [
+          "会话"
+        ],
+        "summary": "会话详情",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/start": {
+      "post": {
+        "tags": [
+          "会话"
+        ],
+        "summary": "开始实训（播种工作区并触发 PM 派单）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/progress": {
+      "get": {
+        "tags": [
+          "会话"
+        ],
+        "summary": "实训进度",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/tickets": {
+      "get": {
+        "tags": [
+          "工单"
+        ],
+        "summary": "会话工单列表",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/tickets/:id": {
+      "get": {
+        "tags": [
+          "工单"
+        ],
+        "summary": "工单详情",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/tickets/:id/claim": {
+      "post": {
+        "tags": [
+          "工单"
+        ],
+        "summary": "领取工单（待领取/待返工 → 进行中）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/files": {
+      "get": {
+        "tags": [
+          "工作区"
+        ],
+        "summary": "工作区文件树",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/files/:fileId": {
+      "get": {
+        "tags": [
+          "工作区"
+        ],
+        "summary": "读取授权文件内容",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "工作区"
+        ],
+        "summary": "保存文件与版本检查（冲突返回 409）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "description": "string"
+                  },
+                  "base_version": {
+                    "type": "string",
+                    "description": "number"
+                  }
+                },
+                "required": [
+                  "content",
+                  "base_version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/diff": {
+      "get": {
+        "tags": [
+          "工作区"
+        ],
+        "summary": "代码差异（相对初始版本）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/test-runs": {
+      "post": {
+        "tags": [
+          "验证"
+        ],
+        "summary": "运行公开测试（202 + job_id）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "suite": {
+                    "type": "string",
+                    "description": "public"
+                  }
+                },
+                "required": [
+                  "suite"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "验证"
+        ],
+        "summary": "会话测试记录",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/test-runs/:id": {
+      "get": {
+        "tags": [
+          "验证"
+        ],
+        "summary": "测试详情（学员侧隐藏用例脱敏）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/submissions": {
+      "post": {
+        "tags": [
+          "验证"
+        ],
+        "summary": "提交代码快照并触发真实验收（202 + job_id）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ticket_id": {
+                    "type": "string",
+                    "description": "string"
+                  },
+                  "summary": {
+                    "type": "string",
+                    "description": "string"
+                  }
+                },
+                "required": [
+                  "ticket_id",
+                  "summary"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "验证"
+        ],
+        "summary": "提交记录",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/:id": {
+      "get": {
+        "tags": [
+          "验证"
+        ],
+        "summary": "异步任务状态",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/agents": {
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "五类 Agent 状态与最近运行",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/agent-runs": {
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Agent 运行记录",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/agent-runs/:id": {
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "单次运行详情（含工具调用）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/messages": {
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "会话消息（学员仅见共享消息）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/mentor/messages": {
+      "post": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "请求技术导师帮助（202 + job_id）",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "description": "string"
+                  },
+                  "ticket_id": {
+                    "type": "string",
+                    "description": "string"
+                  },
+                  "level": {
+                    "type": "string",
+                    "description": "L1|L2|L3|L4"
+                  }
+                },
+                "required": [
+                  "message",
+                  "ticket_id",
+                  "level"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/events": {
+      "get": {
+        "tags": [
+          "Agent"
+        ],
+        "summary": "事件时间线",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/:id/evaluation": {
+      "get": {
+        "tags": [
+          "评价"
+        ],
+        "summary": "评价与证据覆盖",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/students/me/profile": {
+      "get": {
+        "tags": [
+          "评价"
+        ],
+        "summary": "当前学员能力画像",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/manager/dashboard": {
+      "get": {
+        "tags": [
+          "经理端"
+        ],
+        "summary": "管理驾驶舱（真实统计）",
+        "description": "仅限角色：manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/manager/students": {
+      "get": {
+        "tags": [
+          "经理端"
+        ],
+        "summary": "学员列表",
+        "description": "仅限角色：manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/manager/students/:id": {
+      "get": {
+        "tags": [
+          "经理端"
+        ],
+        "summary": "学员详情与证据",
+        "description": "仅限角色：manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/manager/sessions": {
+      "get": {
+        "tags": [
+          "经理端"
+        ],
+        "summary": "会话列表",
+        "description": "仅限角色：manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "经理端"
+        ],
+        "summary": "为学员分配项目（创建会话）",
+        "description": "仅限角色：manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "student_id": {
+                    "type": "string",
+                    "description": "string"
+                  },
+                  "project_id": {
+                    "type": "string",
+                    "description": "string"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "description": "training|assessment"
+                  }
+                },
+                "required": [
+                  "student_id",
+                  "project_id",
+                  "mode"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/manager/tickets": {
+      "get": {
+        "tags": [
+          "经理端"
+        ],
+        "summary": "工单调度列表",
+        "description": "仅限角色：manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/manager/tickets/:id": {
+      "patch": {
+        "tags": [
+          "经理端"
+        ],
+        "summary": "允许的人工干预（优先级/说明/负责人）",
+        "description": "仅限角色：manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "priority": {
+                    "type": "string",
+                    "description": "P0|P1|P2|P3"
+                  },
+                  "note": {
+                    "type": "string",
+                    "description": "string"
+                  },
+                  "assignee_id": {
+                    "type": "string",
+                    "description": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "string"
+                  }
+                },
+                "required": [
+                  "priority",
+                  "note",
+                  "assignee_id",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/manager/agent-runs": {
+      "get": {
+        "tags": [
+          "经理端"
+        ],
+        "summary": "监管运行记录",
+        "description": "仅限角色：manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/manager/events": {
+      "get": {
+        "tags": [
+          "经理端"
+        ],
+        "summary": "监管业务事件",
+        "description": "仅限角色：manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/manager/test-runs": {
+      "get": {
+        "tags": [
+          "经理端"
+        ],
+        "summary": "质量验收记录",
+        "description": "仅限角色：manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
+    "/api/v1/manager/reports": {
+      "get": {
+        "tags": [
+          "经理端"
+        ],
+        "summary": "实训报告",
+        "description": "仅限角色：manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    }
+  }
+}
