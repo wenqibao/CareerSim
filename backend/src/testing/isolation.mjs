@@ -28,7 +28,7 @@ export function isolationUnavailable(reason) {
 }
 
 export function resolveMode(config) {
-  const mode = String(config?.isolation?.mode ?? 'permission');
+  const mode = String(config?.isolation?.mode ?? '').trim() || 'permission';
   if (!MODES.includes(mode)) throw isolationUnavailable(`未知隔离模式 ${mode}`);
   if (mode !== 'container') return { mode, backend: 'permission', docker: null };
   const docker = detectDocker();
@@ -102,7 +102,7 @@ export function runInContainer({ image, runDir, tmpDir, codeFile, timeoutMs }) {
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      resolve({ code, stdout: out, stderr: err });
+      resolve({ code, output: out, stderr: err, killed: code === 137 || code === 143 });
     });
     try {
       child.stdin.end(fs.readFileSync(codeFile, 'utf8'));

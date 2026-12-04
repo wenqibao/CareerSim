@@ -202,9 +202,9 @@ export async function runInjectedHiddenTest({
   try {
     if (isolation.backend === 'docker') {
       const result = await runInContainer({ image: config.isolation.image, runDir, tmpDir, codeFile: file, timeoutMs });
-      if (result.stdout) fs.writeFileSync(outFile, result.stdout, 'utf8');
+      if (result.output) fs.writeFileSync(outFile, result.output, 'utf8');
       if (result.spawnError) throw result.spawnError;
-      if (result.code !== 0 && !result.stdout) fs.writeFileSync(outFile, result.stderr ?? '', 'utf8');
+      if (result.code !== 0 && !result.output) fs.writeFileSync(outFile, result.stderr ?? '', 'utf8');
       return result;
     }
     return await runNodeTestFile({ runDir, wsDir, tmpDir, codeFile: file, timeoutMs, outFile });
@@ -259,6 +259,7 @@ export async function runTests({
   const outputs = [];
 
   try {
+    const isolation = resolveMode(config);
     fs.mkdirSync(tmpDir, { recursive: true });
     fs.mkdirSync(wsDir, { recursive: true });
     fs.mkdirSync(tapDir, { recursive: true });
@@ -275,7 +276,7 @@ export async function runTests({
         if (source.hidden) {
           // 隐藏用例不落可读路径：改写为绝对 file URL 后经 stdin fd 注入
           const raw = fs.readFileSync(file.abs, 'utf8');
-          const wsUrl = pathToFileURL(wsDir).href;
+          const wsUrl = isolation.backend === 'docker' ? 'file:///run/ws' : pathToFileURL(wsDir).href;
           const rewritten = raw.replace(/(['"])\.\.\/\.\.\/src\//g, `$1${wsUrl}/src/`);
           if (!rewritten.includes(wsUrl)) {
             infraError = `隐藏用例无法改写为绝对导入，拒绝以可读路径执行: ${rel}`;
@@ -284,6 +285,16 @@ export async function runTests({
           // 先清空 argv/execArgv，学员模块无法从进程参数读取用例源码
           const code = `process.argv = ['node'];\nprocess.execArgv = [];\n${rewritten}`;
           label = `${rel}（注入模式：stdin，不落可读路径）`;
+          result = await runInjectedHiddenTest({ runDir, wsDir, tmpDir, code, outFile });
+        } else if (isolation.backend === 'docker') {
+          // 容器模式：公开测试同样进容器，导入改写为容器内可见路径（ISS-B-018）
+          const dest = path.join(wsDir, safeRelativePath(rel));
+          fs.mkdirSync(path.dirname(dest), { recursive: true });
+          fs.copyFileSync(file.abs, dest);
+          const raw = fs.readFileSync(dest, 'utf8');
+          const rewritten = raw.replace(/(['"])\.\.\/\.\.\/src\//g, '$1file:///run/ws/src/');
+          const code = `process.argv = ['node'];\nprocess.execArgv = [];\n${rewritten}`;
+          label = `${rel}（容器执行）`;
           result = await runInjectedHiddenTest({ runDir, wsDir, tmpDir, code, outFile });
         } else {
           const dest = path.join(wsDir, safeRelativePath(rel));
@@ -333,6 +344,7 @@ export async function runTests({
     infraError = `执行异常: ${error.message}`;
   }
 
+  if (infraError && process.env.DEBUG_ISOLATION) process.stderr.write('[infra] ' + infraError + '\n');
   const durationMs = Date.now() - new Date(startedAt).getTime();
   const summary = summarize(collected);
   let status;

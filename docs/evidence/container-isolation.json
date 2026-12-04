@@ -1,8 +1,8 @@
 {
-  "status": "FAIL",
-  "generated_at": "2026-12-04T11:37:22.694Z",
+  "status": "PASS",
+  "generated_at": "2026-12-04T12:34:01.745Z",
   "mode": "container",
   "image": "node:24-alpine",
-  "node": "v24.15.0",
+  "node": "v24.21.0",
   "platform": "win32"
 }

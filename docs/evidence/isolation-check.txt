@@ -1,8 +1,8 @@
 # 隔离自检（A-ISS-009 回归）
-generated_at: 2026-12-04T11:39:14.685Z
+generated_at: 2026-12-04T12:33:54.515Z
 node: v24.21.0
 workspace: C:\Users\w1763\Desktop\race_2\backend\data\isolation-check\run\ws
-marker: HIDDEN_MARKER_fg2gxngy
+marker: HIDDEN_MARKER_c0ea4mt0
 
 ## 检查项
 PASS  隐藏用例可正常执行（TAP ok）

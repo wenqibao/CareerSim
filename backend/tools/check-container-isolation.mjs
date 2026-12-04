@@ -107,7 +107,8 @@ results.push({
 log('## 探针结果');
 let failed = 0;
 for (const r of results) {
-  const pass = r.name.startsWith('内存限额') ? !r.ok : r.ok;
+  const oomEvidence = r.code === 137 || /out of memory|OOM|heap limit/i.test(String(r.out || ''));
+  const pass = r.name.startsWith('内存限额') ? oomEvidence : r.ok;
   if (!pass) failed += 1;
   log(`${pass ? 'PASS' : 'FAIL'}  ${r.name}`);
 }
