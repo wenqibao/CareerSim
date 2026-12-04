@@ -248,6 +248,25 @@ const bugText = `${bug1?.title ?? ''}|${bug1?.description ?? ''}`;
     'msg_legacy_leak', sessionId, 'qa', 'agent', '历史记录命中 ' + legacyName, 'shared', '{}', new Date().toISOString());
   const legacyMsgs = await api('GET', '/sessions/' + sessionId + '/messages', { token: studentToken });
   check('旧库存量读取同样脱敏', !JSON.stringify(legacyMsgs).includes(legacyName), { leaked: JSON.stringify(legacyMsgs).includes(legacyName) });
+  // 隐藏断言正文：不能出现在学生可见的工具结果里
+  const hiddenMsgs = dbAll(
+    "SELECT DISTINCT tr.message AS m FROM test_results tr JOIN test_runs r ON r.id = tr.run_id WHERE r.session_id = ? AND tr.hidden = 1 AND tr.status = 'fail' AND tr.message IS NOT NULL",
+    sessionId,
+  ).map((r) => r.m).filter((m) => m && m.length > 20);
+  const msgHits = hiddenMsgs.filter((m) => visible.includes(m.slice(0, 60)));
+  check('学生可见出口不含隐藏断言正文', hiddenMsgs.length > 0 && msgHits.length === 0, {
+    hidden_msgs: hiddenMsgs.length,
+    leaked: msgHits.length,
+  });
+  // 旧库中的运行详情（含历史 tool_calls.result）也必须脱敏
+  const legacyRunId = 'run_legacy_leak';
+  dbRun2('INSERT INTO agent_runs (id, session_id, agent, trigger_type, mode, status, steps, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    legacyRunId, sessionId, 'qa', 'CODE_SUBMITTED', 'rule', 'succeeded', 1, new Date().toISOString());
+  dbRun2('INSERT INTO tool_calls (id, run_id, session_id, agent, tool_name, args, ok, result, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'tc_legacy_leak', legacyRunId, sessionId, 'qa', 'get_test_output', '{}', 1, JSON.stringify({ results: [{ name: legacyName, status: 'fail', message: hiddenMsgs[0] ?? 'AssertionError: expected 1 to equal 2' }] }), new Date().toISOString());
+  const legacyRun = await api('GET', '/agent-runs/' + legacyRunId, { token: studentToken });
+  const legacyText = JSON.stringify(legacyRun);
+  check('旧库运行详情不含隐藏断言正文', !legacyText.includes((hiddenMsgs[0] ?? 'AssertionError').slice(0, 40)), { leaked: legacyText.includes((hiddenMsgs[0] ?? 'AssertionError').slice(0, 40)) });
 }
 check(
   '缺陷工单不泄露隐藏用例名称（学员可见字段）',
@@ -259,8 +278,8 @@ const failedRun = await api('GET', `/sessions/${sessionId}/test-runs`, { token: 
 const firstFailed = failedRun.data.runs.find((r) => r.status === 'failed');
 check('存在真实失败测试记录', Boolean(firstFailed), failedRun.data.runs.map((r) => r.status));
 const masked = await api('GET', `/test-runs/${firstFailed.id}`, { token: studentToken });
-const hiddenCases = masked.data.run.results.filter((r) => r.case_name.startsWith('hidden_case_#'));
-check('隐藏用例对学员脱敏（不泄露用例名与消息）', hiddenCases.length > 0 && hiddenCases.every((c) => c.message === ''));
+const hiddenCases = masked.data.run.results.filter((r) => r.case_name === '隐藏用例' || r.case_name.startsWith('hidden_case_#'));
+check('隐藏用例对学员脱敏（不泄露用例名与消息）', hiddenCases.length > 0 && hiddenCases.every((c) => !c.message || c.message.includes('隐藏用例')), hiddenCases.map((c) => c.message).slice(0, 2));
 
 // 导师协作：真实求助 → 导师读取测试证据与差异 → 分级指导
 step('导师协作（真实求助链路）');

@@ -220,7 +220,12 @@ export const TOOLS = {
           failed: runRow.failed,
           finished_at: runRow.finished_at,
         },
-        results: runRow.results.map((r) => ({ name: redactHidden(r.case_name, ctx.session.id), status: r.status, message: redactHidden(truncate(r.message, 400), ctx.session.id) })),
+        // 隐藏用例：原名与断言正文都不外泄；只保留状态与归类信息
+        results: runRow.results.map((r) => ({
+          name: redactHidden(r.case_name, ctx.session.id),
+          status: r.status,
+          message: r.hidden ? '隐藏用例未通过（断言与期望仅 QA 与经理可见）' : redactHidden(truncate(r.message, 400), ctx.session.id),
+        })),
       });
     },
   },
@@ -678,9 +683,9 @@ export const TOOLS = {
       return ok({
         run: { id: runRow.id, status: runRow.status, suite: runRow.suite, total: runRow.total, failed: runRow.failed },
         results: runRow.results.map((r) => ({
-          name: r.case_name,
+          name: r.hidden ? '隐藏用例' : r.case_name,
           status: r.status,
-          message: truncate(r.message, 600),
+          message: r.hidden ? '隐藏用例未通过（断言与期望仅 QA 与经理可见）' : truncate(r.message, 600),
         })),
         output_excerpt: truncate(runRow.output_excerpt, 2000),
       });
@@ -709,7 +714,7 @@ export const TOOLS = {
         else if (/history|最近查询/.test(text)) cause = '最近查询记录未实现';
         else if (/Expected|AssertionError/.test(text)) cause = '断言不满足：行为与验收标准不一致';
         if (!categories.has(cause)) categories.set(cause, []);
-        categories.get(cause).push(item.case_name);
+        categories.get(cause).push(item.hidden ? '隐藏用例' : item.case_name);
       }
       const diff = fileService.diffWorkspace(ctx.session.id);
       return ok({

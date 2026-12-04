@@ -29,12 +29,20 @@ export function redactHidden(text, sessionId) {
   return out;
 }
 
+const MASK_MESSAGE = '隐藏用例未通过（断言与期望仅 QA 与经理可见）';
+
 export function redactDeep(value, sessionId) {
   if (typeof value === 'string') return redactHidden(value, sessionId);
   if (Array.isArray(value)) return value.map((v) => redactDeep(v, sessionId));
   if (value && typeof value === 'object') {
     const out = {};
     for (const [k, v] of Object.entries(value)) out[k] = redactDeep(v, sessionId);
+    // 隐藏用例的结果对象：断言正文/期望值一律泛化（兼容旧库中已落盘的原文）
+    if ((out.name === MASK || out.hidden === true) && ('message' in out || 'expected' in out || 'actual' in out)) {
+      out.message = MASK_MESSAGE;
+      delete out.expected;
+      delete out.actual;
+    }
     return out;
   }
   return value;
