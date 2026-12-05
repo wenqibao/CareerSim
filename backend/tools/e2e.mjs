@@ -338,7 +338,7 @@ check('隐藏用例对学员脱敏（不泄露用例名与消息）', hiddenCase
 step('导师协作（真实求助链路）');
 const mentorReq = await api('POST', `/sessions/${sessionId}/mentor/messages`, {
   token: studentToken,
-  body: { message: '连续切换城市时结果不稳定，我该怎么定位？', level: 'L2', ticket_id: dev1.id },
+  body: { message: '竞态 错误处理 自测：连续切换城市时结果不稳定，我该怎么定位？', level: 'L2', ticket_id: dev1.id },
 });
 check('导师求助返回 202', mentorReq.status === 202, mentorReq.status);
 const mentorJob = await pollJob(mentorReq.data.job_id);
@@ -347,6 +347,26 @@ const messages = await api('GET', `/sessions/${sessionId}/messages`, { token: st
 const hint = messages.data.messages.find((m) => m.agent === 'mentor' && m.meta?.hint_level);
 check('导师给出分级指导（L2）', Boolean(hint) && hint.meta.hint_level === 'L2', hint?.meta?.hint_level);
 check('指导内容引用真实测试证据', Boolean(hint) && /测试|用例|通过/.test(hint.content), hint?.content?.slice(0, 60));
+
+// 学员可见的知识命中：同一次导师运行，学生详情必须能看到资料名与摘录（ISS-B-026）
+const mentorRuns = await api('GET', `/sessions/${sessionId}/agent-runs`, { token: studentToken });
+const mentorRun = (mentorRuns.data.runs ?? []).find((r) => r.agent === 'mentor' && r.status === 'succeeded');
+const mentorDetail = mentorRun
+  ? await api('GET', `/agent-runs/${mentorRun.id}`, { token: studentToken })
+  : { data: null };
+const knowledgeCall = (mentorDetail.data?.run?.tool_calls ?? []).find((c) => c.tool_name === 'search_knowledge' && c.ok);
+const knowledgeMatches = knowledgeCall?.result?.matches ?? [];
+check('学员可见导师的知识命中列表', Array.isArray(knowledgeMatches) && knowledgeMatches.length > 0, knowledgeMatches.length);
+check(
+  '知识命中含文件名与摘录且不含路径',
+  knowledgeMatches.every((m) => typeof m.file === 'string' && m.file.length > 0 && !m.file.includes('/') && !m.file.includes('\\') && typeof m.snippet === 'string'),
+  knowledgeMatches.map((m) => m.file),
+);
+check(
+  '知识命中保留真实计数',
+  Number(knowledgeCall?.result?.total) === knowledgeMatches.length,
+  { total: knowledgeCall?.result?.total, shown: knowledgeMatches.length },
+);
 
 // ---------------------------------------------------------------- 5. 部分修复
 step('第二轮：只修竞态（部分修复）');

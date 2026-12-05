@@ -9,6 +9,7 @@ import { safeRelativePath } from '../src/services/files.mjs';
 import { parseTap, summarize } from '../src/testing/tap.mjs';
 import { evaluateSession, DIMENSIONS } from '../src/services/evaluation.mjs';
 import { shouldOfferRequirementChange } from '../src/agents/handlers.mjs';
+import { sharedToolCall, shareKnowledgeMatches } from '../src/agents/trace.mjs';
 import { openDb } from '../src/db/index.mjs';
 
 // 用内存库承载涉及查询的单元测试（schema 自动建立）
@@ -107,4 +108,33 @@ test('变更机会判定不依赖“是否已有变更工单”（ISS-B-025）',
   assert.equal(shouldOfferRequirementChange({ devDoneCount: 1, hasChangeRequirement: true }), false);
   // 基线开发工单尚未验收通过 → 不发出
   assert.equal(shouldOfferRequirementChange({ devDoneCount: 0, hasChangeRequirement: false }), false);
+});
+
+test('学员可见的知识命中保留文件名、摘录、顺序与真实计数（ISS-B-026）', () => {
+  const call = {
+    id: 'cal_x', tool_name: 'search_knowledge', step: 2, action: '检索项目知识库',
+    outcome: '匹配资料 2 项', ok: true, duration_ms: 3, created_at: 'now',
+    result: JSON.stringify({ data: { query: 'q', matches: [
+      { file: 'async-race-condition.md', score: 3, snippet: '竞态说明' },
+      { file: 'testing-guide.md', score: 2, snippet: '自测指引' },
+    ] } }),
+  };
+  const shared = sharedToolCall(call);
+  assert.equal(shared.result.matches.length, 2);
+  assert.equal(shared.result.matches[0].file, 'async-race-condition.md');
+  assert.equal(shared.result.matches[1].file, 'testing-guide.md');
+  assert.equal(shared.result.total, 2);
+  assert.equal(shared.result.matches[0].snippet, '竞态说明');
+  // 不泄露搜索参数之外的其他工具原始数据
+  assert.equal(shared.result.query, undefined);
+});
+
+test('知识命中零结果与失败调用不外泄数据', () => {
+  assert.deepEqual(shareKnowledgeMatches({ data: { matches: [] } }).result.matches, []);
+  const failed = sharedToolCall({
+    id: 'cal_y', tool_name: 'search_knowledge', step: 1, action: '检索项目知识库',
+    outcome: '操作未完成', ok: false, duration_ms: 1, created_at: 'now',
+    result: JSON.stringify({ data: { matches: [{ file: 'a.md', snippet: 'x' }] } }),
+  });
+  assert.equal(failed.result, undefined);
 });

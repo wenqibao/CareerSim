@@ -77,6 +77,27 @@ export function describeToolCall(call, index) {
   };
 }
 
+const KNOWLEDGE_EXCERPT_CHARS = 400;
+const KNOWLEDGE_MAX_MATCHES = 5;
+
+// 学员可见的知识命中：仅保留已审核资料的文件名与摘录，保留顺序与真实命中数。
+// 搜索结果来自项目 knowledge 目录（公开资料），不包含隐藏验收用例。
+export function shareKnowledgeMatches(result) {
+  const data = result.data ? objectFromLog(result.data) : objectFromLog(result);
+  const matches = Array.isArray(data.matches)
+    ? data.matches.filter((item) => item && typeof item.file === 'string' && !/hidden/i.test(item.file))
+    : [];
+  return {
+    result: {
+      matches: matches.slice(0, KNOWLEDGE_MAX_MATCHES).map((item) => ({
+        file: item.file.split(/[\\/]/).pop().slice(0, 120),
+        snippet: typeof item.snippet === 'string' ? item.snippet.slice(0, KNOWLEDGE_EXCERPT_CHARS) : '',
+      })),
+      total: matches.length,
+    },
+  };
+}
+
 export function sharedToolCall(call) {
   const { id, tool_name, step, action, outcome, ok, duration_ms, created_at } = call;
   const result = objectFromLog(call.result);
@@ -87,5 +108,7 @@ export function sharedToolCall(call) {
       name: '验收用例', status: ['pass', 'fail', 'skip'].includes(item.status) ? item.status : 'unknown',
       message: item.status === 'fail' ? '隐藏用例或验收细节请查看可共享的测试记录。' : '',
     })) } } : {};
-  return { id, tool_name, step, action, outcome, ok, duration_ms, created_at, ...reviewSummary };
+  // 知识检索：学员需要能核对命中的资料名与摘录（ISS-B-026）
+  const knowledgeSummary = tool_name === 'search_knowledge' && ok ? shareKnowledgeMatches(result) : {};
+  return { id, tool_name, step, action, outcome, ok, duration_ms, created_at, ...reviewSummary, ...knowledgeSummary };
 }
