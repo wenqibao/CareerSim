@@ -16,6 +16,13 @@ const { data, loading, error, load, reset } = useRequest(() => manager
   ? auth.api('GET', '/manager/test-runs', { params: { session_id: sessionId.value } })
   : auth.api('GET', sessionPath('/test-runs')))
 const submissions = useRequest(() => auth.api('GET', sessionPath('/submissions')))
+const runsById = computed(() => new Map((data.value?.runs ?? []).map(run => [run.id, run])))
+
+function submissionStatus(entry) {
+  const test = runsById.value.get(entry.test_run_id)
+  if (test?.status === 'failed' && ['submitted', 'accepting'].includes(entry.status)) return '验收未通过'
+  return stateLabel(entry.status)
+}
 const tickets = useRequest(() => auth.api('GET', sessionPath('/tickets')))
 const detail = useRequest(id => auth.api('GET', '/test-runs/' + encodeURIComponent(id)))
 const detailId = ref('')
@@ -228,7 +235,7 @@ function resume() {
     <ul v-else-if="submissions.data.value" class="business-list">
       <li v-for="entry in submissions.data.value.submissions" :key="entry.id">
         <strong>{{ entry.summary }}</strong>
-        <p>{{ dateLabel(entry.created_at) }} · {{ stateLabel(entry.status) }} · 第 {{ entry.attempt }} 次提交</p>
+        <p>{{ dateLabel(entry.created_at) }} · {{ submissionStatus(entry) }} · 第 {{ entry.attempt }} 次提交</p>
         <p>工作区版本 {{ entry.workspace_version }}</p>
         <button v-if="entry.test_run_id" type="button" class="secondary" @click="inspect(entry.test_run_id)">查看关联测试</button>
       </li>

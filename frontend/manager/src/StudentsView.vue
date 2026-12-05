@@ -3,11 +3,13 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { usePortal } from '../../shared/portal.js'
 import { useRequest } from '../../shared/useRequest.js'
-import { stateLabel } from '../../shared/businessLabels.js'
+import { stateLabel, trainingModeLabel } from '../../shared/businessLabels.js'
 import LoadFeedback from '../../shared/LoadFeedback.vue'
 
 const { auth } = usePortal()
 const { data, error, loading, load } = useRequest(() => auth.api('GET', '/manager/students'))
+const catalog = useRequest(() => auth.api('GET', '/projects'))
+const projectNames = computed(() => new Map((catalog.data.value?.projects ?? []).map(project => [project.id, project.name])))
 const activeId = ref('')
 const query = ref('')
 const filtered = computed(() => {
@@ -22,7 +24,10 @@ function open(id) {
   detail.reset()
   return detail.load(id)
 }
-onMounted(load)
+onMounted(() => {
+  load()
+  catalog.load()
+})
 </script>
 
 <template>
@@ -56,8 +61,8 @@ onMounted(load)
         <p v-if="detail.data.value.sessions.length === 0">该学员暂无实训会话。</p>
         <ul v-else class="business-list">
           <li v-for="session in detail.data.value.sessions" :key="session.id">
-            <strong>{{ session.project_name ?? '实训项目' }}</strong>
-            <p>{{ stateLabel(session.status) }} · 工单完成 {{ session.progress.required_done }} / {{ session.progress.required_total }}</p>
+            <strong>{{ session.project_name ?? projectNames.get(session.project_id) ?? '实训项目' }}</strong>
+            <p>{{ trainingModeLabel(session.mode) }} · {{ stateLabel(session.status) }} · 工单完成 {{ session.progress.required_done }} / {{ session.progress.required_total }}</p>
             <div class="action-row">
               <RouterLink class="action-link" :to="{ path: '/tickets', query: { session: session.id } }">工单</RouterLink>
               <RouterLink class="action-link" :to="{ path: '/quality', query: { session: session.id } }">测试</RouterLink>

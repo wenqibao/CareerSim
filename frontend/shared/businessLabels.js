@@ -46,6 +46,7 @@ export function trainingSessionLabel(session, manager) {
   return [
     manager ? session.student_name : null,
     session.project_name ?? '实训项目',
+    session.mode ? trainingModeLabel(session.mode) : null,
     dateLabel(session.created_at),
     stateLabel(session.status),
   ].filter(Boolean).join(' · ')
