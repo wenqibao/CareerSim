@@ -8,6 +8,7 @@ import { hashPassword, verifyPassword } from '../src/core/auth.mjs';
 import { safeRelativePath } from '../src/services/files.mjs';
 import { parseTap, summarize } from '../src/testing/tap.mjs';
 import { evaluateSession, DIMENSIONS } from '../src/services/evaluation.mjs';
+import { shouldOfferRequirementChange } from '../src/agents/handlers.mjs';
 import { openDb } from '../src/db/index.mjs';
 
 // 用内存库承载涉及查询的单元测试（schema 自动建立）
@@ -97,4 +98,13 @@ test('truncate 与 safeJsonParse 边界', () => {
   assert.match(truncate('abcdef', 3), /truncated/);
   assert.deepEqual(safeJsonParse('{"a":1}', {}), { a: 1 });
   assert.deepEqual(safeJsonParse('not-json', { fallback: true }), { fallback: true });
+});
+
+test('变更机会判定不依赖“是否已有变更工单”（ISS-B-025）', () => {
+  // 模型模式下 PM 可能已抢建变更工单，但客户尚未登记需求 → 仍必须发出变更机会
+  assert.equal(shouldOfferRequirementChange({ devDoneCount: 1, hasChangeRequirement: false }), true);
+  // 客户已登记需求 → 不重复发出
+  assert.equal(shouldOfferRequirementChange({ devDoneCount: 1, hasChangeRequirement: true }), false);
+  // 基线开发工单尚未验收通过 → 不发出
+  assert.equal(shouldOfferRequirementChange({ devDoneCount: 0, hasChangeRequirement: false }), false);
 });

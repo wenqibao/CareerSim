@@ -383,11 +383,11 @@ export const TOOLS = {
     },
     async run(ctx, args) {
       let payload;
+      let existing = null;
       if (args.template_code) {
         const template = projectService.getTemplateByCode(ctx.session.project_id, args.template_code);
         if (!template) throw err.notFound(`模板不存在: ${args.template_code}`);
-        const existing = ticketService.listTickets(ctx.session.id).find((t) => t.code === template.code);
-        if (existing) return ok({ ticket_id: existing.id, code: existing.code, deduped: true });
+        existing = ticketService.listTickets(ctx.session.id).find((t) => t.code === template.code) ?? null;
         payload = {
           code: template.code,
           title: template.title,
@@ -417,6 +417,44 @@ export const TOOLS = {
         const requirement = get('SELECT * FROM requirements WHERE id = ? AND session_id = ?', args.requirement_id, ctx.session.id);
         if (!requirement) throw err.notFound(`需求不存在或不属于当前会话: ${args.requirement_id}`);
         requirementId = requirement.id;
+      }
+      // 变更工单只能由客户需求驱动：模型模式下 PM 可能抢在客户之前建单（ISS-B-025）。
+      // 缺少需求时拒绝；已存在的变更工单若未关联需求，补上关联，保证工单—需求—事件可追溯。
+      if ((payload.type ?? 'special') === 'change') {
+        if (!requirementId) {
+          const latest = get(
+            "SELECT id FROM requirements WHERE session_id = ? AND code LIKE 'CHG%' ORDER BY created_at DESC LIMIT 1",
+            ctx.session.id,
+          );
+          requirementId = latest?.id ?? null;
+        }
+        if (!requirementId) {
+          // 不抛错：抛错会让模型的工具调用失败并可能触发重试/终止整个运行。
+          // 返回显式“跳过”结果，既阻止越权建单，也让 Agent 继续完成本轮的其余动作。
+          return ok({
+            skipped: true,
+            requirement_required: true,
+            code: payload.code ?? null,
+            reason: '变更工单必须关联已登记的客户需求，请等待客户 Agent 登记需求后再创建',
+          });
+        }
+      }
+      if (existing) {
+        if (requirementId && !existing.requirement_id) {
+          run(
+            'UPDATE tickets SET requirement_id = ?, source_event_id = COALESCE(source_event_id, ?), updated_at = ? WHERE id = ?',
+            requirementId,
+            ctx.trigger?.eventId ?? null,
+            nowIso(),
+            existing.id,
+          );
+        }
+        return ok({
+          ticket_id: existing.id,
+          code: existing.code,
+          deduped: true,
+          requirement_id: requirementId ?? existing.requirement_id ?? null,
+        });
       }
       const ticket = ticketService.createTicket({
         sessionId: ctx.session.id,

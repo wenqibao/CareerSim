@@ -41,6 +41,12 @@ async function triggerAgent(agentKey, event, payload) {
   return run;
 }
 
+// 变更机会判定：只看“客户是否已登记变更需求”，不看“是否已有变更工单”。
+// 模型模式下 PM 可能抢在客户之前建单，用后者会把客户 Agent 永久跳过（ISS-B-025）。
+export function shouldOfferRequirementChange({ devDoneCount, hasChangeRequirement }) {
+  return !hasChangeRequirement && devDoneCount > 0;
+}
+
 export function registerAllHandlers() {
   registerHandler('SESSION_STARTED', async ({ event, payload }) => {
     await triggerAgent('pm', event, payload);
@@ -130,14 +136,17 @@ export function registerAllHandlers() {
   });
 
   registerHandler('TICKET_ACCEPTED', async ({ event, payload }) => {
-    await triggerAgent('pm', event, payload);
+    const ticketsBefore = listTickets(event.session_id);
+    const devDone = ticketsBefore.filter((t) => t.type === 'development' && t.status === 'done');
+    // 判据必须是“客户是否已登记变更需求”，不能用“是否已有变更工单”：
+    // 模型模式下 PM 可能抢在客户之前自行建单，用后者会把客户 Agent 永久跳过（ISS-B-025）。
+    const changeRequirement = get(
+      "SELECT id FROM requirements WHERE session_id = ? AND code LIKE 'CHG%' LIMIT 1",
+      event.session_id,
+    );
 
-    const tickets = listTickets(event.session_id);
-    const hasChange = tickets.some((t) => t.type === 'change');
-    const devDone = tickets.filter((t) => t.type === 'development' && t.status === 'done');
-
-    // 达到变更条件：基线开发工单通过后，客户方可发布范围内的新需求
-    if (!hasChange && devDone.length > 0) {
+    // 变更机会必须在 PM 运行之前登记，保证工单—需求—事件顺序正确
+    if (shouldOfferRequirementChange({ devDoneCount: devDone.length, hasChangeRequirement: Boolean(changeRequirement) })) {
       emitEvent({
         type: 'REQUIREMENT_CHANGE_READY',
         sessionId: event.session_id,
@@ -146,6 +155,8 @@ export function registerAllHandlers() {
         parentEventId: event.id,
       });
     }
+
+    await triggerAgent('pm', event, payload);
 
     // 结项条件：所有模板工单均已创建并验收通过（含变更），缺一不可
     const session = requireSessionById(event.session_id);
