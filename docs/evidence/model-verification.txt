@@ -1,27 +1,27 @@
 # 真实模型验证（G21）
-generated_at: 2026-12-04T10:11:20.194Z
+generated_at: 2026-12-05T07:43:30.327Z
 model_mode: model
 base_url: https://api.deepseek.com
 model: deepseek-chat
-node: v24.21.0
+node: v24.15.0
 
-session: ses_jk7dvl0r
-PM(SESSION_STARTED) 处理完成：4909ms
-DEV-001: tkt_5pwpy7oy status=pending source_event_id=evt_g19jbuz1
+session: ses_nv6c4f8i
+PM(SESSION_STARTED) 处理完成：4697ms
+DEV-001: tkt_r2lqv1b8 status=pending source_event_id=evt_gs04jr0g
 submit: 202
-QA(CODE_SUBMITTED) 处理完成：26490ms
+QA(CODE_SUBMITTED) 处理完成：23611ms
 mentor request: 202
-Mentor(STUDENT_HELP_REQUESTED) 处理完成：35054ms
+Mentor(STUDENT_HELP_REQUESTED) 处理完成：30101ms
 
 ## 真实事件触发（REQUIREMENT_CHANGE_READY / TRAINING_COMPLETED）
-Customer 事件链处理完成：50153ms
-Evaluator 事件链处理完成：62382ms
+Customer 事件链处理完成：43763ms
+Evaluator 事件链处理完成：56553ms
 
 ## 汇总
-pm: runs=4 mode=model tools=4/6/6/6 status=succeeded/succeeded/succeeded/succeeded
+pm: runs=4 mode=model tools=4/5/6/9 status=succeeded/succeeded/succeeded/succeeded
 qa: runs=2 mode=model tools=7/5 status=succeeded/succeeded
-mentor: runs=1 mode=model tools=6 status=succeeded
-customer: runs=1 mode=model tools=5 status=succeeded
+mentor: runs=1 mode=model tools=7 status=succeeded
+customer: runs=1 mode=model tools=4 status=succeeded
 evaluator: runs=1 mode=model tools=6 status=succeeded
 
 CHECK all_five_agents_ran: true

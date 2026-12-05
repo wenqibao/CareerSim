@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-04T10:12:22.653Z",
+  "generated_at": "2026-12-05T07:44:26.955Z",
   "model_mode": "model",
   "base_url": "https://api.deepseek.com",
   "model": "deepseek-chat",
-  "node": "v24.21.0",
-  "session_id": "ses_jk7dvl0r",
+  "node": "v24.15.0",
+  "session_id": "ses_nv6c4f8i",
   "agents": {
     "pm": {
       "runs": 4,
       "any_model_mode": true,
-      "max_tools": 6,
+      "max_tools": 9,
       "statuses": [
         "succeeded",
         "succeeded",
@@ -47,15 +47,15 @@
             }
           ],
           "tool_count": 4,
-          "started_at": "2026-12-04T10:11:20.299Z",
-          "finished_at": "2026-12-04T10:11:25.170Z"
+          "started_at": "2026-12-05T07:43:30.424Z",
+          "finished_at": "2026-12-05T07:43:35.088Z"
         },
         {
           "agent": "pm",
           "trigger_type": "BUG_CREATED",
           "mode": "model",
           "status": "succeeded",
-          "steps": 4,
+          "steps": 5,
           "error": null,
           "tool_calls": [
             {
@@ -79,35 +79,30 @@
               "error": null
             },
             {
-              "name": "update_ticket",
-              "ok": true,
-              "error": null
-            },
-            {
               "name": "send_notification",
               "ok": true,
               "error": null
             }
           ],
-          "tool_count": 6,
-          "started_at": "2026-12-04T10:11:32.920Z",
-          "finished_at": "2026-12-04T10:11:39.133Z"
+          "tool_count": 5,
+          "started_at": "2026-12-05T07:43:42.050Z",
+          "finished_at": "2026-12-05T07:43:48.102Z"
         },
         {
           "agent": "pm",
           "trigger_type": "REQUIREMENT_CHANGED",
           "mode": "model",
           "status": "succeeded",
-          "steps": 4,
+          "steps": 5,
           "error": null,
           "tool_calls": [
             {
-              "name": "get_student_profile",
+              "name": "get_task_catalog",
               "ok": true,
               "error": null
             },
             {
-              "name": "get_task_catalog",
+              "name": "get_student_profile",
               "ok": true,
               "error": null
             },
@@ -117,12 +112,12 @@
               "error": null
             },
             {
-              "name": "create_rework_ticket",
+              "name": "update_ticket",
               "ok": true,
               "error": null
             },
             {
-              "name": "send_notification",
+              "name": "assign_ticket",
               "ok": true,
               "error": null
             },
@@ -133,15 +128,15 @@
             }
           ],
           "tool_count": 6,
-          "started_at": "2026-12-04T10:12:02.923Z",
-          "finished_at": "2026-12-04T10:12:10.414Z"
+          "started_at": "2026-12-05T07:44:07.931Z",
+          "finished_at": "2026-12-05T07:44:14.149Z"
         },
         {
           "agent": "pm",
           "trigger_type": "PROFILE_UPDATED",
           "mode": "model",
           "status": "succeeded",
-          "steps": 4,
+          "steps": 5,
           "error": null,
           "tool_calls": [
             {
@@ -160,7 +155,12 @@
               "error": null
             },
             {
-              "name": "update_ticket",
+              "name": "assign_ticket",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "assign_ticket",
               "ok": true,
               "error": null
             },
@@ -173,11 +173,21 @@
               "name": "send_notification",
               "ok": true,
               "error": null
+            },
+            {
+              "name": "send_notification",
+              "ok": true,
+              "error": null
+            },
+            {
+              "name": "send_notification",
+              "ok": true,
+              "error": null
             }
           ],
-          "tool_count": 6,
-          "started_at": "2026-12-04T10:12:15.816Z",
-          "finished_at": "2026-12-04T10:12:22.643Z"
+          "tool_count": 9,
+          "started_at": "2026-12-05T07:44:19.113Z",
+          "finished_at": "2026-12-05T07:44:26.945Z"
         }
       ]
     },
@@ -235,15 +245,15 @@
             }
           ],
           "tool_count": 7,
-          "started_at": "2026-12-04T10:11:25.217Z",
-          "finished_at": "2026-12-04T10:11:32.909Z"
+          "started_at": "2026-12-05T07:43:35.137Z",
+          "finished_at": "2026-12-05T07:43:42.039Z"
         },
         {
           "agent": "qa",
           "trigger_type": "TEST_FAILED",
           "mode": "model",
           "status": "succeeded",
-          "steps": 5,
+          "steps": 4,
           "error": null,
           "tool_calls": [
             {
@@ -273,15 +283,15 @@
             }
           ],
           "tool_count": 5,
-          "started_at": "2026-12-04T10:11:39.139Z",
-          "finished_at": "2026-12-04T10:11:46.752Z"
+          "started_at": "2026-12-05T07:43:48.108Z",
+          "finished_at": "2026-12-05T07:43:54.002Z"
         }
       ]
     },
     "mentor": {
       "runs": 1,
       "any_model_mode": true,
-      "max_tools": 6,
+      "max_tools": 7,
       "statuses": [
         "succeeded"
       ],
@@ -291,16 +301,21 @@
           "trigger_type": "STUDENT_HELP_REQUESTED",
           "mode": "model",
           "status": "succeeded",
-          "steps": 5,
+          "steps": 4,
           "error": null,
           "tool_calls": [
+            {
+              "name": "get_code_diff",
+              "ok": true,
+              "error": null
+            },
             {
               "name": "get_test_summary",
               "ok": true,
               "error": null
             },
             {
-              "name": "get_code_diff",
+              "name": "search_knowledge",
               "ok": true,
               "error": null
             },
@@ -310,12 +325,12 @@
               "error": null
             },
             {
-              "name": "search_knowledge",
+              "name": "read_project_file",
               "ok": true,
               "error": null
             },
             {
-              "name": "search_knowledge",
+              "name": "read_project_file",
               "ok": true,
               "error": null
             },
@@ -325,16 +340,16 @@
               "error": null
             }
           ],
-          "tool_count": 6,
-          "started_at": "2026-12-04T10:11:46.775Z",
-          "finished_at": "2026-12-04T10:11:55.282Z"
+          "tool_count": 7,
+          "started_at": "2026-12-05T07:43:54.028Z",
+          "finished_at": "2026-12-05T07:44:00.311Z"
         }
       ]
     },
     "customer": {
       "runs": 1,
       "any_model_mode": true,
-      "max_tools": 5,
+      "max_tools": 4,
       "statuses": [
         "succeeded"
       ],
@@ -366,16 +381,11 @@
               "name": "send_business_feedback",
               "ok": true,
               "error": null
-            },
-            {
-              "name": "send_business_feedback",
-              "ok": true,
-              "error": null
             }
           ],
-          "tool_count": 5,
-          "started_at": "2026-12-04T10:11:55.327Z",
-          "finished_at": "2026-12-04T10:12:02.918Z"
+          "tool_count": 4,
+          "started_at": "2026-12-05T07:44:00.506Z",
+          "finished_at": "2026-12-05T07:44:07.925Z"
         }
       ]
     },
@@ -392,7 +402,7 @@
           "trigger_type": "TRAINING_COMPLETED",
           "mode": "model",
           "status": "succeeded",
-          "steps": 4,
+          "steps": 6,
           "error": null,
           "tool_calls": [
             {
@@ -427,8 +437,8 @@
             }
           ],
           "tool_count": 6,
-          "started_at": "2026-12-04T10:12:10.427Z",
-          "finished_at": "2026-12-04T10:12:15.808Z"
+          "started_at": "2026-12-05T07:44:14.168Z",
+          "finished_at": "2026-12-05T07:44:19.105Z"
         }
       ]
     }
@@ -437,17 +447,17 @@
     {
       "code": "BUG-001",
       "status": "pending",
-      "source_event_id": "evt_vc7agsml"
+      "source_event_id": "evt_rf2oe37b"
     },
     {
       "code": "CHG-001",
       "status": "pending",
-      "source_event_id": "evt_7bcc2247"
+      "source_event_id": "evt_y67f1p1j"
     },
     {
       "code": "DEV-001",
       "status": "rework",
-      "source_event_id": "evt_g19jbuz1"
+      "source_event_id": "evt_gs04jr0g"
     }
   ],
   "checks": {
