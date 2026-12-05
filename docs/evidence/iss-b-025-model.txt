@@ -1,0 +1,11 @@
+PASS  事件队列排空
+PASS  REQUIREMENT_CHANGE_READY 已登记
+PASS  REQUIREMENT_CHANGE_READY 处理成功
+PASS  客户 Agent 真实模型运行
+PASS  客户 Agent 运行成功
+PASS  客户需求已创建
+PASS  变更工单已创建
+PASS  变更工单已关联客户需求
+PASS  项目经理至少运行两次（验收 + 需求变更）
+model: deepseek-chat；pm_runs=2
+结果：9/9 通过，失败 0
