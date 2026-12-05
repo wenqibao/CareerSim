@@ -649,7 +649,16 @@ export const TOOLS = {
     async run(ctx, args) {
       const suite = String(args.suite);
       if (!SUITES[suite]) throw err.invalid(`未知测试套件: ${suite}`);
-      if (args.ticket_id) requireTicket(ctx, args.ticket_id);
+      const ticket = args.ticket_id ? requireTicket(ctx, args.ticket_id) : null;
+      if (ctx.trigger?.type === 'CODE_SUBMITTED' && (args.ticket_id !== ctx.trigger.payload.ticket_id || args.submission_id !== ctx.trigger.payload.submission_id)) {
+        throw err.invalid('请使用本轮触发事件所关联的工单与提交。');
+      }
+      if (args.submission_id) {
+        const submission = submissionService.getSubmission(args.submission_id);
+        if (!ticket || submission?.session_id !== ctx.session.id || submission.ticket_id !== ticket.id || suite !== ticket.acceptance_suite) {
+          throw err.invalid('验收必须使用本工单的提交快照与批准的测试套件。');
+        }
+      }
       const runRow = await runTests({
         sessionId: ctx.session.id,
         ticketId: args.ticket_id ?? null,
@@ -828,6 +837,11 @@ export const TOOLS = {
       const ticket = requireTicket(ctx, args.ticket_id);
       const runRow = getTestRun(args.run_id);
       if (!runRow) throw err.notFound('测试运行不存在');
+      if (runRow.session_id !== ctx.session.id || runRow.ticket_id !== ticket.id
+        || (ctx.trigger?.payload?.submission_id && runRow.submission_id !== ctx.trigger.payload.submission_id)
+        || runRow.kind !== 'submission' || !runRow.submission_id || runRow.suite !== ticket.acceptance_suite) {
+        throw err.invalid('验收结论必须引用该工单的提交测试。');
+      }
       if (args.decision === 'accept') {
         if (runRow.status !== 'passed' || runRow.failed > 0 || runRow.total === 0) {
           throw err.conflict('测试未全部通过，不能提交通过结论', 'REVIEW_BLOCKED_BY_TESTS', {

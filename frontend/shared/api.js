@@ -21,7 +21,7 @@ const messages = {
   422: ['invalid', '服务端未接受提交内容，请检查输入。'],
 }
 
-export async function request(method, url, { data, token, params } = {}) {
+export async function request(method, url, { data, token, params, timeout } = {}) {
   if (!client.defaults.baseURL) {
     throw new ApiError('configuration', '尚未配置实训服务地址。')
   }
@@ -29,7 +29,7 @@ export async function request(method, url, { data, token, params } = {}) {
   const headers = token ? { Authorization: 'Bearer ' + token } : undefined
   let response
   try {
-    response = await client.request({ method, url, data, headers, params })
+    response = await client.request({ method, url, data, headers, params, ...(timeout && { timeout }) })
   } catch (error) {
     const status = error.response?.status
     const detail = messages[status]
@@ -37,6 +37,9 @@ export async function request(method, url, { data, token, params } = {}) {
     const metadata = { status, code: envelope?.code, requestId: envelope?.request_id }
     if (status === 409 && envelope?.code === 'FILE_VERSION_CONFLICT') {
       metadata.fileConflict = envelope.details
+    }
+    if (status === 409 && envelope?.code === 'SESSION_ALREADY_EXISTS') {
+      throw new ApiError('conflict', envelope.message, metadata)
     }
     if (detail) throw new ApiError(...detail, metadata)
     if (status) throw new ApiError('server', '实训服务暂不可用，请稍后重试。')

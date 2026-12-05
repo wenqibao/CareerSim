@@ -102,6 +102,8 @@ export function registerAllHandlers() {
       );
     }
     if (runRow.status === 'failed') {
+      run("UPDATE code_submissions SET status = 'rejected' WHERE id = ? AND session_id = ? AND status IN ('submitted', 'accepting')",
+        payload.submission_id, session.id);
       emitEvent({
         type: 'TEST_FAILED',
         sessionId: event.session_id,

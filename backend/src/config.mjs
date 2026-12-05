@@ -1,4 +1,4 @@
-// 配置加载：优先 .env（backend/.env），其次进程环境变量。
+// 配置加载：进程环境优先，其次 backend/.env。
 // 不引入 dotenv 依赖，保持零安装依赖（见 docs/A_TECH_DECISION.md）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,15 +52,19 @@ export const config = {
   demoStudentPassword: env('DEMO_STUDENT_PASSWORD', 'Student@123'),
   demoManagerPassword: env('DEMO_MANAGER_PASSWORD', 'Manager@123'),
   llm: {
-    baseUrl: env('LLM_BASE_URL', '').replace(/\/+$/, ''),
-    apiKey: env('LLM_API_KEY', ''),
-    model: env('LLM_MODEL', ''),
+    baseUrl: env('LLM_BASE_URL', '').trim().replace(/\/+$/, ''),
+    apiKey: env('LLM_API_KEY', '').trim(),
+    model: env('LLM_MODEL', '').trim(),
     timeoutMs: num('LLM_TIMEOUT_MS', 45000),
     get enabled() {
-      return Boolean(this.baseUrl && this.apiKey && this.model);
+      return this.missing.length === 0;
+    },
+    get missing() {
+      return Object.entries({ LLM_BASE_URL: this.baseUrl, LLM_API_KEY: this.apiKey, LLM_MODEL: this.model })
+        .filter(([, value]) => !value).map(([key]) => key);
     },
     get mode() {
-      return this.baseUrl && this.apiKey && this.model ? 'model' : 'rule';
+      return this.enabled ? 'model' : 'rule';
     },
   },
   agent: {

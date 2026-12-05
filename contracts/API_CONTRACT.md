@@ -21,6 +21,7 @@
 | GET | `/health` | 健康检查 | 公开 | 200 |
 | GET | `/meta/agents` | 五类 Agent 目录与工具白名单 | 登录用户 | 200 |
 | GET | `/meta/config` | 前端可见的运行配置 | 登录用户 | 200 |
+| POST | `/meta/model-check` | 经理验证模型服务连通和工具调用能力 | manager | 200 |
 
 ### 认证
 

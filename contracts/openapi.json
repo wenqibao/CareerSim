@@ -194,6 +194,45 @@
         }
       }
     },
+    "/api/v1/meta/model-check": {
+      "post": {
+        "tags": [
+          "元信息"
+        ],
+        "summary": "经理验证模型服务连通和工具调用能力",
+        "description": "仅限角色：manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [

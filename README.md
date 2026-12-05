@@ -49,6 +49,18 @@ node src/server.mjs             # 启动后端 http://127.0.0.1:8000/api/v1
 
 密码以 PBKDF2-SHA256（12 万次迭代 + 随机盐）存储；登录返回不透明令牌，服务端可撤销。
 
+### 绑定真实模型
+
+本机展示使用 `5181`、`5182` 服务时，在名为 `CareerSim-release` 的展示检出下运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\configure-model.ps1 -RestartPreview
+```
+
+脚本默认以 DeepSeek 的 `deepseek-flash` 为例，在终端隐藏录入 API Key，保存到该检出的 `backend/.env`。如使用其他兼容服务，使用 `-BaseUrl` 与 `-Model` 指定服务商提供的基础地址及支持函数调用的模型 ID。普通后端部署可直接由环境配置注入 `LLM_BASE_URL`、`LLM_MODEL` 与 `LLM_API_KEY`，然后通过对应部署方式重启。环境变量覆盖文件配置。
+
+经理登录后，在「报告与设置 → Agent 模型连接」点击「验证模型连接」，服务器会检查服务商能否返回函数调用。连接后通过启动新实训或在现有实训发起一次导师求助，查看新一轮「大模型模式」轨迹。历史规则运行继续显示当时的模式。服务商接口信息见 [DeepSeek 首次调用文档](https://api-docs.deepseek.com/quick_start/agent_integrations/)。
+
 ### 正式环境
 
 使用独立持久化 `DATA_DIR`。通过环境变量管理器注入 `CAREERSIM_ACCOUNT_PASSWORD`，在 `backend/` 执行 `npm run create-user -- manager <账号> <姓名>` 创建首个经理账号。创建学员时使用 `student` 角色和独立密码。账号创建完成后清理当前进程的密码环境变量。

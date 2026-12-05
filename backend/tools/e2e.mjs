@@ -155,9 +155,16 @@ const created = await api('POST', '/sessions', {
 });
 check('创建会话成功（201）', created.status === 201, created);
 const sessionId = created.data.session.id;
+const duplicateDraft = await api('POST', '/sessions', { token: studentToken, body: { project_id: project.id, mode: 'training' } });
+check('同项目同模式的待开始会话拒绝重复创建', duplicateDraft.status === 409
+  && duplicateDraft.code === 'SESSION_ALREADY_EXISTS' && duplicateDraft.details?.session_id === sessionId);
 const started = await api('POST', `/sessions/${sessionId}/start`, { token: studentToken, body: {} });
 check('启动会话成功', started.status === 200 && started.data.session.status === 'running', started);
 await idle('会话启动');
+const duplicateRunning = await api('POST', '/manager/sessions', {
+  token: managerToken, body: { project_id: project.id, student_id: created.data.session.student_id, mode: 'training' },
+});
+check('经理分配与学生创建共用运行中去重规则', duplicateRunning.status === 409 && duplicateRunning.details?.status === 'running');
 
 let tickets = await ticketsOf(sessionId, studentToken);
 const dev1 = tickets.find((t) => t.code === 'DEV-001');
@@ -208,6 +215,8 @@ const claimDev1 = await claim(sessionId, studentToken, dev1.id);
 check('领取 DEV-001 后进入进行中', claimDev1.status === 'in_progress', claimDev1.status);
 const round1 = await submit(sessionId, studentToken, dev1.id, '提交当前工作区状态，验证验收流程与基线用例的失败情况。');
 check('提交返回真实测试结果', round1.job.status === 'succeeded', round1.job);
+const afterFailure = await api('GET', `/sessions/${sessionId}/submissions`, { token: studentToken });
+check('真实测试失败后提交进入拒绝终态', afterFailure.data?.submissions?.find(s => s.id === round1.submission.id)?.status === 'rejected');
 check(
   '提交任务的 job.result 含 run_id 与统计',
   Boolean(round1.job.result?.run_id) && typeof round1.job.result?.failed === 'number',
@@ -391,6 +400,8 @@ step('交付与能力评价');
 await idle('全部验收');
 const sessionDetail = await api('GET', `/sessions/${sessionId}`, { token: studentToken });
 check('会话进入已完成', sessionDetail.data.session.status === 'completed', sessionDetail.data.session.status);
+const duplicateComplete = await api('POST', '/sessions', { token: studentToken, body: { project_id: project.id, mode: 'training' } });
+check('已结项会话拒绝同模式重复创建', duplicateComplete.status === 409 && duplicateComplete.details?.status === 'completed');
 tickets = await ticketsOf(sessionId, studentToken);
 check('生成交付记录工单 DELIVER-001', tickets.some((t) => t.code === 'DELIVER-001'), tickets.map((t) => t.code));
 
@@ -408,6 +419,11 @@ check('学员画像已更新', Boolean(profile.data.profile) && profile.data.pro
 step('Agent 与事件追溯');
 const agentRuns = await api('GET', `/sessions/${sessionId}/agent-runs`, { token: managerToken });
 const runs = agentRuns.data.runs;
+const firstAssignment = runs.find(item => item.agent === 'pm' && item.trigger_type === 'SESSION_STARTED');
+const assignmentTrace = await api('GET', `/agent-runs/${firstAssignment?.id}`, { token: studentToken });
+const assignmentSteps = assignmentTrace.data?.run?.tool_calls ?? [];
+check('历史与当前工具调用可查看顺序和业务结果', assignmentSteps[0]?.step === 1
+  && /任务模板/.test(assignmentSteps[0].outcome) && assignmentSteps.some(call => /DEV-001/.test(call.outcome) && !call.args));
 for (const agent of ['pm', 'qa', 'mentor', 'customer', 'evaluator']) {
   if (agent === 'mentor') continue;
   check(`Agent ${agent} 有真实运行记录`, runs.some((r) => r.agent === agent), runs.map((r) => r.agent));

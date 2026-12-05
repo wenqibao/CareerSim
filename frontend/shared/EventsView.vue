@@ -42,8 +42,8 @@ watch([eventPanel, eventId], ([panel, id]) => { if (id && panel) panel.focus() }
     </div>
     <LoadFeedback :loading="loading" :error="error" @retry="load" />
     <template v-if="data">
-      <p v-if="data.mode === 'rule'" class="notice">规则模式 · 当前运行未使用大模型。</p>
-      <p v-else-if="data.mode === 'model'" class="notice">模型模式 · 展示当前会话实际运行记录。</p>
+      <p v-if="data.mode === 'rule'" class="notice">当前后端采用规则模式。每条运行记录均标明当时的模式。</p>
+      <p v-else-if="data.mode === 'model'" class="notice">当前后端采用大模型模式。每条运行记录均标明当时的模式。</p>
       <section v-if="eventId && !loading && !error" ref="eventPanel" tabindex="-1" class="notice" aria-labelledby="selected-event-title">
         <h3 id="selected-event-title">来源事件</h3>
         <template v-if="activeEvent">
