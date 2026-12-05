@@ -5,7 +5,8 @@
 // 两种模式共享同一套工具、权限与审计，模型无权绕过工具直接改数据。
 import { config } from '../config.mjs';
 import { get, getDb, run } from '../db/index.mjs';
-import { newId, nowIso, truncate } from '../core/util.mjs';
+import { newId, nowIso, safeJsonParse, truncate } from '../core/util.mjs';
+import { describeToolCall } from './trace.mjs';
 import { err } from '../core/errors.mjs';
 import { getAgent } from './registry.mjs';
 import { TOOLS, toolSpec, agentSay } from './tools.mjs';
@@ -39,13 +40,13 @@ export function listToolCalls(runId) {
 
 function queryCalls(runId) {
   return getDb()
-    .prepare('SELECT * FROM tool_calls WHERE run_id = ? ORDER BY created_at ASC')
+    .prepare('SELECT * FROM tool_calls WHERE run_id = ? ORDER BY created_at ASC, rowid ASC')
     .all(runId)
     .map((row) => ({
       id: row.id,
       tool_name: row.tool_name,
-      args: JSON.parse(row.args || '{}'),
-      result: JSON.parse(row.result || '{}'),
+      args: safeJsonParse(row.args, {}),
+      result: safeJsonParse(row.result, {}),
       ok: Boolean(row.ok),
       error: row.error,
       duration_ms: row.duration_ms,
@@ -60,13 +61,13 @@ export function getAgentRun(id) {
   const failures = calls.filter((c) => !c.ok).length;
   return {
     ...mapAgentRun(row),
-    tool_calls: calls,
+    tool_calls: calls.map((call, index) => ({ ...call, ...describeToolCall(call, index) })),
     tool_error_count: failures,
     partial: failures > 0,
     messages: getDb()
       .prepare('SELECT * FROM agent_messages WHERE run_id = ? ORDER BY created_at ASC')
       .all(row.id)
-      .map((m) => ({ id: m.id, agent: m.agent, role: m.role, content: m.content, meta: JSON.parse(m.meta || '{}') })),
+      .map((m) => ({ id: m.id, agent: m.agent, role: m.role, content: m.content, visibility: m.visibility, meta: safeJsonParse(m.meta, {}) })),
   };
 }
 
@@ -133,14 +134,11 @@ export async function runAgent({ agentKey, session, trigger, payload = {} }) {
   let status = 'succeeded';
   let errorMessage = null;
   let step = 0;
-  const toolErrors = [];
-  const signature = [];
-
   try {
     if (llmEnabled()) {
       await runModelLoop({ agent, state, deadline });
     } else {
-      await runRuleLoop({ agent, state, deadline, counters: { toolErrors, signature } });
+      await runRuleLoop({ agent, state, deadline });
     }
   } catch (error) {
     status = error instanceof AgentTerminate ? 'terminated' : 'failed';
@@ -262,6 +260,10 @@ function buildModelContext(session) {
 
 async function runModelLoop({ agent, state, deadline }) {
   const tools = agent.tools.map((name) => toolSpec(name)).filter(Boolean);
+  const required = {
+    SESSION_STARTED: 'create_ticket', STUDENT_HELP_REQUESTED: 'provide_hint', CODE_SUBMITTED: 'run_tests',
+    TEST_FAILED: 'create_bug_ticket', REQUIREMENT_CHANGE_READY: 'create_requirement', TRAINING_COMPLETED: 'generate_skill_report',
+  }[state.trigger.type];
   const messages = [
     { role: 'system', content: agent.systemPrompt },
     {
@@ -270,17 +272,24 @@ async function runModelLoop({ agent, state, deadline }) {
         trigger: state.trigger,
         context: buildModelContext(state.session),
         instruction:
-          '使用提供的工具完成本轮职责。只能使用 context 中出现的 id（tickets/requirements/session.student_id）；没有对应 id 时不要臆造，先调用读取类工具确认。完成后简要说明你做了什么。',
+          `使用提供的工具完成本轮职责。只能使用上下文及工具返回的真实 ID。${required ? `本轮必须成功调用 ${required}。` : ''}${state.trigger.type === 'CODE_SUBMITTED' ? '使用当前工单批准的验收套件，通过后调用 submit_review 提交结论。' : ''}完成后简要说明已执行的操作。`,
       }),
     },
   ];
   for (let i = 0; i < config.agent.maxSteps; i += 1) {
     if (Date.now() > deadline) throw new AgentTerminate('运行超时，已终止');
-    const reply = await chatWithTools({ messages, tools });
+    const reply = await chatWithTools({ messages, tools, timeoutMs: Math.min(config.llm.timeoutMs, Math.max(1, deadline - Date.now())) });
     run('UPDATE agent_runs SET steps = steps + 1 WHERE id = ?', state.runId);
     if (!reply.toolCalls || reply.toolCalls.length === 0) {
       state.lastMessage = reply.content ?? '';
-      if (reply.content) agentSay(state, reply.content);
+      if (required && !state.calls.some(call => call.tool === required && call.ok)) {
+        throw new AgentTerminate('模型已响应，但没有完成本轮必需的业务操作。');
+      }
+      if (state.trigger.type === 'CODE_SUBMITTED' && state.results.run_tests?.status === 'passed'
+        && !state.calls.some(call => call.tool === 'submit_review' && call.ok)) {
+        throw new AgentTerminate('测试已通过，模型尚未提交验收结论。');
+      }
+      if (reply.content) agentSay(state, reply.content, {}, 'internal');
       return;
     }
     messages.push({
@@ -299,6 +308,7 @@ async function runModelLoop({ agent, state, deadline }) {
         tool_call_id: call.id ?? `call_${i}_${index}`,
         content: JSON.stringify(outcome.ok ? outcome.result : { error: outcome.error }),
       });
+      if (state.calls.filter(tool => !tool.ok).length >= MAX_TOOL_ERRORS) throw new AgentTerminate('工具连续失败，已终止');
     }
   }
   throw new AgentTerminate('超过最大步数，已终止');

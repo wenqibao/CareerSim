@@ -9,8 +9,9 @@ import { requireSession, recordAction, listActions } from '../services/sessions.
 import { agentList, getAgent } from '../agents/registry.mjs';
 import { redactHidden, redactDeep } from '../core/redaction.mjs';
 import { getAgentRun, mapAgentRun } from '../agents/runtime.mjs';
+import { sharedToolCall } from '../agents/trace.mjs';
 import { createJob } from '../services/jobs.mjs';
-import { evaluateSession, buildReportSummary, latestReport, listReportsForStudent } from '../services/evaluation.mjs';
+import { evaluationDetails, latestProfileForStudent, listReportsForStudent } from '../services/evaluation.mjs';
 import { publicUser } from '../core/auth.mjs';
 
 export const agenticRoutes = [
@@ -76,7 +77,10 @@ export const agenticRoutes = [
         session.id,
       );
       const runs = rows.map(mapAgentRun);
-      return ctx.ok({ runs: user.role === 'student' ? redactDeep(runs, session.id) : runs });
+      return ctx.ok({ runs: user.role === 'student' ? redactDeep(runs.map(item => ({ ...item,
+        input_summary: '', output_summary: item.mode === 'rule' ? item.output_summary : '',
+        error: item.error ? '本轮运行未完成。' : null,
+      })), session.id) : runs });
     },
   },
   {
@@ -91,8 +95,15 @@ export const agenticRoutes = [
       const runRow = getAgentRun(ctx.params.id);
       if (!runRow) throw err.notFound('运行不存在');
       const session = requireSession(runRow.session_id, user);
-      // 学生视角递归脱敏：工具参数/结果、消息内容、摘要都可能带隐藏用例名
-      const run = user.role === 'student' ? redactDeep(runRow, session.id) : runRow;
+      if (user.role !== 'student') return ctx.ok({ run: runRow });
+      const run = redactDeep({
+        ...runRow,
+        input_summary: '',
+        output_summary: runRow.mode === 'rule' ? runRow.output_summary : '',
+        error: runRow.error ? '本轮运行未完成，请由经理查看异常详情。' : null,
+        tool_calls: runRow.tool_calls.map(sharedToolCall),
+        messages: runRow.messages.filter(message => message.visibility === 'shared'),
+      }, session.id);
       return ctx.ok({ run });
     },
   },
@@ -142,6 +153,9 @@ export const agenticRoutes = [
       if (question.length < 4) throw err.invalid('请把问题描述清楚（至少 4 个字符）');
       if (question.length > 800) throw err.invalid('问题描述过长（最多 800 字符）');
       const level = /^L[1-4]$/.test(String(ctx.body.level ?? '')) ? ctx.body.level : 'L2';
+      if (session.mode === 'assessment' && ['L3', 'L4'].includes(level)) {
+        throw err.invalid('考核模式仅支持 L1 和 L2 指导。', 'MENTOR_LEVEL_UNAVAILABLE');
+      }
       const ticketId = ctx.body.ticket_id ? String(ctx.body.ticket_id) : null;
       // 求助限流：10 分钟内最多 10 次，避免刷满 Agent 调用与消息表
       const recent = get(
@@ -223,14 +237,7 @@ export const agenticRoutes = [
     async handler(ctx) {
       const user = requireUser(ctx);
       const session = requireSession(ctx.params.id, user);
-      const evaluation = evaluateSession(session.id);
-      const report = latestReport(session.id);
-      const payload = {
-        evaluation,
-        report,
-        summary_preview: report ? report.summary : buildReportSummary(evaluation),
-        rules_version: evaluation.rules_version,
-      };
+      const payload = evaluationDetails(session.id);
       return ctx.ok(user.role === 'student' ? redactDeep(payload, session.id) : payload);
     },
   },
@@ -244,10 +251,7 @@ export const agenticRoutes = [
     async handler(ctx) {
       const user = requireUser(ctx);
       if (user.role !== 'student') throw err.forbidden('该接口供学员使用');
-      const profile = get(
-        'SELECT * FROM skill_profiles WHERE student_id = ? ORDER BY updated_at DESC LIMIT 1',
-        user.id,
-      );
+      const profile = latestProfileForStudent(user.id);
       return ctx.ok({
         student: publicUser(user),
         profile: profile

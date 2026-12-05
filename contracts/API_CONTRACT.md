@@ -21,6 +21,7 @@
 | GET | `/health` | 健康检查 | 公开 | 200 |
 | GET | `/meta/agents` | 五类 Agent 目录与工具白名单 | 登录用户 | 200 |
 | GET | `/meta/config` | 前端可见的运行配置 | 登录用户 | 200 |
+| POST | `/meta/model-check` | 经理验证模型服务连通和工具调用能力 | manager | 200 |
 
 ### 认证
 
@@ -44,6 +45,7 @@
 | POST | `/sessions` | 创建实训会话（经理可指定 student_id） | 登录用户 | 201 |
 | GET | `/sessions` | 本人历史会话（经理可查全部） | 登录用户 | 200 |
 | GET | `/sessions/:id` | 会话详情 | 登录用户 | 200 |
+| DELETE | `/sessions/:id` | 删除本人自行创建的训练（考核与经理分配不可删除） | student | 200 |
 | POST | `/sessions/:id/start` | 开始实训（播种工作区并触发 PM 派单） | 登录用户 | 200 |
 | GET | `/sessions/:id/progress` | 实训进度 | 登录用户 | 200 |
 

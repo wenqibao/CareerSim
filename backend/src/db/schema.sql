@@ -85,6 +85,16 @@ CREATE TABLE IF NOT EXISTS training_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_student ON training_sessions(student_id);
 
+CREATE TABLE IF NOT EXISTS training_session_deletions (
+  session_id TEXT PRIMARY KEY REFERENCES training_sessions(id),
+  deleted_by TEXT NOT NULL REFERENCES users(id),
+  reason TEXT NOT NULL,
+  deleted_at TEXT NOT NULL
+);
+CREATE VIEW IF NOT EXISTS active_training_sessions AS
+  SELECT s.* FROM training_sessions s
+    WHERE NOT EXISTS (SELECT 1 FROM training_session_deletions d WHERE d.session_id = s.id);
+
 CREATE TABLE IF NOT EXISTS tickets (
   id                    TEXT PRIMARY KEY,
   session_id            TEXT NOT NULL REFERENCES training_sessions(id),

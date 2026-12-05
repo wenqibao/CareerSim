@@ -23,7 +23,7 @@ function customerPlan(state) {
         code: template.code,
         title: template.title,
         description: template.acceptance?.length
-          ? `在现有天气查询能力上新增：${template.title}。验收要点：${template.acceptance.join('；')}`
+          ? `本次需求：${template.title}。验收要点：${template.acceptance.join('；')}`
           : template.title,
         acceptance_criteria: template.acceptance ?? [],
       },
@@ -146,19 +146,7 @@ function pmPlan(state) {
   if (trigger === 'PROFILE_UPDATED') {
     if (!called(state, 'get_student_profile')) return { tool: 'get_student_profile' };
     if (!called(state, 'recommend_next_task')) {
-      const profile = resultOf(state, 'get_student_profile')?.profile;
-      const scores = profile?.scores ?? {};
-      const entries = Object.entries(scores).filter(([key]) => key !== 'total_score');
-      const weakest = entries
-        .filter(([, value]) => value && value.evaluated && value.score !== null)
-        .sort((a, b) => a[1].score - b[1].score)[0];
-      return {
-        tool: 'recommend_next_task',
-        args: {
-          focus: weakest ? `${weakest[0]} 相关场景` : '综合调试与验证能力',
-          reason: weakest ? `画像中该维度得分最低（${weakest[1].score}）` : '完成本轮实训后建议保持训练节奏',
-        },
-      };
+      return { tool: 'recommend_next_task' };
     }
     return { done: true, message: '已基于画像给出后续训练建议' };
   }
@@ -173,22 +161,24 @@ function mentorPlan(state) {
   if (!called(state, 'get_code_diff')) return { tool: 'get_code_diff' };
   if (!called(state, 'read_project_file')) {
     const diff = resultOf(state, 'get_code_diff') ?? {};
-    const target = (diff.files ?? []).map((f) => f.path).find((p) => p.endsWith('.js')) ?? 'src/weatherStore.js';
-    return { tool: 'read_project_file', args: { path: target } };
+    const target = (diff.files ?? []).map((f) => f.path).find((p) => p.startsWith('src/') && p.endsWith('.js'))
+      ?? diff.source_files?.[0];
+    if (target) return { tool: 'read_project_file', args: { path: target } };
   }
   if (!called(state, 'search_knowledge')) {
-    return { tool: 'search_knowledge', args: { query: String(payload.question ?? '异步竞态 错误处理 自测') } };
+    return { tool: 'search_knowledge', args: { query: String(payload.question ?? '错误处理 自测') } };
   }
   if (!called(state, 'provide_hint')) {
     const test = resultOf(state, 'get_test_summary') ?? {};
     const run = test.run;
     const diff = resultOf(state, 'get_code_diff') ?? {};
+    const source = resultOf(state, 'read_project_file');
     const knowledge = (resultOf(state, 'search_knowledge')?.matches ?? [])[0];
     const lines = [];
     if (!run) {
       lines.push('你还没有运行过测试。先在测试验收中心跑一次公开测试，拿到真实失败信息再改代码。');
     } else if (run.failed === 0) {
-      lines.push(`最近一次测试 ${run.passed}/${run.total} 通过（${run.suite}）。公开测试通过不代表隐藏验收通过：重点检查每个 await 之后写状态的位置是否仍代表最新请求。`);
+      lines.push(`最近一次测试 ${run.passed}/${run.total} 通过。请对照当前工单验收条件核对边界情况，再提交验收。`);
     } else {
       const failedNames = (test.results ?? [])
         .filter((r) => r.status === 'fail')
@@ -197,6 +187,7 @@ function mentorPlan(state) {
       lines.push(`最近一次测试 ${run.passed}/${run.total} 通过，失败用例：${failedNames.join('；') || '见测试详情'}。`);
       lines.push('先把失败用例的预期行为写成一句话，再反推代码里哪一步违反了它。');
     }
+    if (source?.path) lines.push(`可以先检查 ${source.path}，对照工单要求验证输入和状态变化。`);
     if ((diff.files ?? []).length === 0) lines.push('当前工作区还没有代码差异，确认是否保存成功。');
     if (knowledge) lines.push(`参考知识：${knowledge.file} —— ${knowledge.snippet.slice(0, 180)}`);
     return { tool: 'provide_hint', args: { level, content: lines.join('\n'), ticket_id: payload.ticket_id } };
@@ -256,7 +247,7 @@ function qaPlan(state) {
         args: {
           parent_ticket_id: payload.ticket_id,
           summary: category?.cause ?? '测试失败',
-          evidence: `测试运行 ${payload.run_id}：失败 ${analysis.failed ?? 0} 个用例，影响文件 ${(analysis.affected_files ?? []).join('、') || '未识别'}`,
+          evidence: `验收发现 ${analysis.failed ?? 0} 个失败用例，影响文件 ${(analysis.affected_files ?? []).join('、') || '未识别'}`,
           detail: caseNames,
           run_id: payload.run_id,
         },

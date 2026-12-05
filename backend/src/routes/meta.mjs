@@ -3,6 +3,7 @@ import { config } from '../config.mjs';
 import { all } from '../db/index.mjs';
 import { agentList } from '../agents/registry.mjs';
 import { detectDocker } from '../testing/isolation.mjs';
+import { checkModelConnection, modelConfiguration } from '../agents/llm.mjs';
 
 export const metaRoutes = [
   {
@@ -50,11 +51,24 @@ export const metaRoutes = [
         rules_version: config.rulesVersion,
         model_mode: config.llm.mode,
         scenario_key: config.scenarioKey,
+        ...(ctx.user?.role === 'manager' ? { model_config: modelConfiguration() } : {}),
         test_timeout_ms: config.testing.timeoutMs,
         agent_max_steps: config.agent.maxSteps,
         isolation_mode: config.isolation.mode,
         isolation_ready: config.isolation.mode === 'container' ? docker.available : true,
       });
+    },
+  },
+  {
+    method: 'POST',
+    path: '/meta/model-check',
+    summary: '经理验证模型服务连通和工具调用能力',
+    tags: ['元信息'],
+    auth: true,
+    roles: ['manager'],
+    status: 200,
+    async handler(ctx) {
+      return ctx.ok(await checkModelConnection());
     },
   },
 ];

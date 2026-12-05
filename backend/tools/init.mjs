@@ -9,6 +9,7 @@ import { seedDatabase, seedStats } from '../src/seed.mjs';
 const reset = process.argv.includes('--reset');
 
 if (reset) {
+  if (config.production) throw new Error('正式环境禁止使用演示数据重置命令。');
   for (const suffix of ['', '-wal', '-shm']) {
     const file = `${config.dbPath}${suffix}`;
     if (fs.existsSync(file)) fs.rmSync(file, { force: true });
@@ -26,7 +27,7 @@ const stats = seedStats();
 
 process.stdout.write('数据库初始化完成\n');
 process.stdout.write(`DB: ${config.dbPath}\n`);
-process.stdout.write(`新增: 用户 ${created.users.length} 个，项目 ${created.project ? 1 : 0} 个，模板 ${created.templates.length} 个\n`);
+process.stdout.write(`新增: 用户 ${created.users.length} 个，项目 ${created.projects.length} 个，模板 ${created.templates.length} 个\n`);
 process.stdout.write(`用户: ${stats.users.map((u) => `${u.username}(${u.role})`).join(', ')}\n`);
 process.stdout.write(`项目: ${stats.projects.map((p) => `${p.code} ${p.name}`).join('; ')}\n`);
 process.stdout.write(`模板: ${stats.templates.map((t) => t.code).join(', ')}\n`);

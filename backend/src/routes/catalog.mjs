@@ -5,6 +5,7 @@ import { requireUser } from '../core/auth.mjs';
 import { listProjects, getProject, getTemplates, mapProject } from '../services/projects.mjs';
 import {
   createSession,
+  deleteTrainingSession,
   getSession,
   listSessionsForStudent,
   mapSession,
@@ -83,7 +84,7 @@ export const catalogRoutes = [
         return ctx.ok({ sessions: listSessionsForStudent(user.id) });
       }
       const rows = all(
-        'SELECT s.*, u.display_name AS student_name, p.name AS project_name FROM training_sessions s JOIN users u ON u.id = s.student_id JOIN projects p ON p.id = s.project_id ORDER BY s.created_at DESC',
+        'SELECT s.*, u.display_name AS student_name, p.name AS project_name FROM active_training_sessions s JOIN users u ON u.id = s.student_id JOIN projects p ON p.id = s.project_id ORDER BY s.created_at DESC',
       );
       return ctx.ok({
         sessions: rows.map((row) => ({
@@ -114,6 +115,18 @@ export const catalogRoutes = [
         manager: publicUser(manager),
         progress: sessionProgress(session.id),
       });
+    },
+  },
+  {
+    method: 'DELETE',
+    path: '/sessions/:id',
+    summary: '删除本人自行创建的训练（考核与经理分配不可删除）',
+    tags: ['会话'],
+    auth: true,
+    roles: ['student'],
+    status: 200,
+    async handler(ctx) {
+      return ctx.ok(deleteTrainingSession(ctx.params.id, requireUser(ctx)));
     },
   },
   {

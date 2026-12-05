@@ -4,9 +4,9 @@ import { all, get, run } from '../db/index.mjs';
 import { err } from '../core/errors.mjs';
 import { requireUser, requireRole } from '../core/auth.mjs';
 import { newId, nowIso, safeJsonParse, toJson } from '../core/util.mjs';
-import { mapSession, createSession, sessionProgress } from '../services/sessions.mjs';
+import { mapSession, createSession, requireSession, sessionProgress } from '../services/sessions.mjs';
 import { listTickets, mapTicket } from '../services/tickets.mjs';
-import { evaluateSession, latestReport, listReportsForStudent } from '../services/evaluation.mjs';
+import { evaluationDetails, latestProfileForStudent, listReportsForStudent } from '../services/evaluation.mjs';
 import { mapAgentRun } from '../agents/runtime.mjs';
 import { mapTestRun } from '../testing/executor.mjs';
 import { publicUser } from '../core/auth.mjs';
@@ -40,13 +40,13 @@ export const managerRoutes = [
     async handler(ctx) {
       requireRole(ctx, 'manager');
       const students = Number(get("SELECT COUNT(*) AS c FROM users WHERE role = 'student'")?.c ?? 0);
-      const sessions = get('SELECT COUNT(*) AS total, SUM(CASE WHEN status = \'running\' THEN 1 ELSE 0 END) AS running, SUM(CASE WHEN status = \'completed\' THEN 1 ELSE 0 END) AS completed FROM training_sessions');
-      const tickets = get("SELECT COUNT(*) AS total, SUM(CASE WHEN status IN ('done','archived') THEN 1 ELSE 0 END) AS done, SUM(CASE WHEN status = 'rework' THEN 1 ELSE 0 END) AS rework FROM tickets");
-      const runs = get("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) AS passed, SUM(CASE WHEN status IN ('failed','timeout','infra_error') THEN 1 ELSE 0 END) AS failed FROM test_runs");
-      const agentRuns = get("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed FROM agent_runs");
-      const pending = get("SELECT COUNT(*) AS c FROM business_events WHERE status IN ('pending','processing')");
+      const sessions = get("SELECT COUNT(*) AS total, SUM(status = 'running') AS running, SUM(status = 'completed') AS completed FROM active_training_sessions");
+      const tickets = get("SELECT COUNT(*) AS total, SUM(t.status IN ('done','archived')) AS done, SUM(t.status = 'rework') AS rework FROM tickets t JOIN active_training_sessions s ON s.id = t.session_id");
+      const runs = get("SELECT COUNT(*) AS total, SUM(r.status = 'passed') AS passed FROM test_runs r JOIN active_training_sessions s ON s.id = r.session_id");
+      const agentRuns = get("SELECT COUNT(*) AS total, SUM(r.status = 'failed') AS failed FROM agent_runs r JOIN active_training_sessions s ON s.id = r.session_id");
+      const pending = get("SELECT COUNT(*) AS c FROM business_events e JOIN active_training_sessions s ON s.id = e.session_id WHERE e.status IN ('pending','processing')");
       const recentEvents = all(
-        'SELECT id, type, session_id, status, created_at FROM business_events ORDER BY created_at DESC LIMIT 10',
+        'SELECT e.id, e.type, e.session_id, e.status, e.created_at FROM business_events e JOIN active_training_sessions s ON s.id = e.session_id ORDER BY e.created_at DESC LIMIT 10',
       );
       const totalTests = Number(runs?.total ?? 0);
       return ctx.ok({
@@ -81,12 +81,9 @@ export const managerRoutes = [
       requireRole(ctx, 'manager');
       const rows = all("SELECT * FROM users WHERE role = 'student' ORDER BY created_at ASC");
       const students = rows.map((user) => {
-        const sessions = all('SELECT * FROM training_sessions WHERE student_id = ? ORDER BY created_at DESC', user.id);
+        const sessions = all('SELECT * FROM active_training_sessions WHERE student_id = ? ORDER BY created_at DESC', user.id);
         const active = sessions.find((s) => s.status === 'running') ?? sessions[0] ?? null;
-        const profile = get(
-          'SELECT * FROM skill_profiles WHERE student_id = ? ORDER BY updated_at DESC LIMIT 1',
-          user.id,
-        );
+        const profile = latestProfileForStudent(user.id);
         return {
           ...publicUser(user),
           sessions_total: sessions.length,
@@ -111,13 +108,10 @@ export const managerRoutes = [
       const student = get("SELECT * FROM users WHERE id = ? AND role = 'student'", ctx.params.id);
       if (!student) throw err.notFound('学员不存在');
       const sessions = all(
-        'SELECT * FROM training_sessions WHERE student_id = ? ORDER BY created_at DESC',
+        'SELECT * FROM active_training_sessions WHERE student_id = ? ORDER BY created_at DESC',
         student.id,
       ).map(mapSession);
-      const profile = get(
-        'SELECT * FROM skill_profiles WHERE student_id = ? ORDER BY updated_at DESC LIMIT 1',
-        student.id,
-      );
+      const profile = latestProfileForStudent(student.id);
       return ctx.ok({
         student: publicUser(student),
         sessions: sessions.map((s) => ({ ...s, progress: sessionProgress(s.id) })),
@@ -144,7 +138,7 @@ export const managerRoutes = [
     async handler(ctx) {
       requireRole(ctx, 'manager');
       const rows = all(
-        'SELECT s.*, u.display_name AS student_name, p.name AS project_name FROM training_sessions s JOIN users u ON u.id = s.student_id JOIN projects p ON p.id = s.project_id ORDER BY s.created_at DESC',
+        'SELECT s.*, u.display_name AS student_name, p.name AS project_name FROM active_training_sessions s JOIN users u ON u.id = s.student_id JOIN projects p ON p.id = s.project_id ORDER BY s.created_at DESC',
       );
       return ctx.ok({
         sessions: rows.map((row) => ({
@@ -200,7 +194,7 @@ export const managerRoutes = [
       const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
       const rows = all(
         `SELECT t.*, u.display_name AS student_name, s.status AS session_status
-           FROM tickets t JOIN training_sessions s ON s.id = t.session_id JOIN users u ON u.id = s.student_id
+           FROM tickets t JOIN active_training_sessions s ON s.id = t.session_id JOIN users u ON u.id = s.student_id
            ${where} ORDER BY t.updated_at DESC LIMIT 200`,
         ...params,
       );
@@ -222,6 +216,7 @@ export const managerRoutes = [
       const manager = requireRole(ctx, 'manager');
       const ticket = get('SELECT * FROM tickets WHERE id = ?', ctx.params.id);
       if (!ticket) throw err.notFound('工单不存在');
+      const session = requireSession(ticket.session_id, manager);
       if (ctx.body.status !== undefined) {
         throw err.forbidden('经理不得直接修改工单状态（防止跳过测试强制验收）', 'MANAGER_STATUS_FORBIDDEN');
       }
@@ -239,10 +234,9 @@ export const managerRoutes = [
         // A-ISS-006 修复：被指派人必须是该会话的学员，防止把工单指派给无关账号
         const assignee = get("SELECT * FROM users WHERE id = ? AND role = 'student'", String(ctx.body.assignee_id));
         if (!assignee) throw err.invalid('assignee_id 不是有效学员账号', 'VALIDATION_FAILED');
-        const sessionRow = get('SELECT student_id FROM training_sessions WHERE id = ?', ticket.session_id);
-        if (!sessionRow || sessionRow.student_id !== assignee.id) {
+        if (session.student_id !== assignee.id) {
           throw err.invalid('该学员不属于此会话，不能指派', 'ASSIGNEE_NOT_IN_SESSION', {
-            session_student_id: sessionRow?.student_id ?? null,
+            session_student_id: session.student_id,
             provided_assignee_id: assignee.id,
           });
         }
@@ -285,7 +279,7 @@ export const managerRoutes = [
       }
       const rows = all(
         `SELECT r.*, u.display_name AS student_name FROM agent_runs r
-           JOIN training_sessions s ON s.id = r.session_id JOIN users u ON u.id = s.student_id
+           JOIN active_training_sessions s ON s.id = r.session_id JOIN users u ON u.id = s.student_id
            ${where} ORDER BY r.started_at DESC LIMIT 200`,
         ...params,
       );
@@ -307,11 +301,11 @@ export const managerRoutes = [
       const params = [];
       let where = '';
       if (ctx.query.session_id) {
-        where = 'WHERE session_id = ?';
+        where = 'WHERE e.session_id = ?';
         params.push(ctx.query.session_id);
       }
       const rows = all(
-        `SELECT * FROM business_events ${where} ORDER BY created_at DESC LIMIT 200`,
+        `SELECT e.* FROM business_events e JOIN active_training_sessions s ON s.id = e.session_id ${where} ORDER BY e.created_at DESC LIMIT 200`,
         ...params,
       );
       return ctx.ok({
@@ -343,10 +337,10 @@ export const managerRoutes = [
       const params = [];
       let where = '';
       if (ctx.query.session_id) {
-        where = 'WHERE session_id = ?';
+        where = 'WHERE r.session_id = ?';
         params.push(ctx.query.session_id);
       }
-      const rows = all(`SELECT * FROM test_runs ${where} ORDER BY created_at DESC LIMIT 200`, ...params);
+      const rows = all(`SELECT r.* FROM test_runs r JOIN active_training_sessions s ON s.id = r.session_id ${where} ORDER BY r.created_at DESC LIMIT 200`, ...params);
       return ctx.ok({ runs: rows.map(mapTestRun) });
     },
   },
@@ -359,18 +353,19 @@ export const managerRoutes = [
     roles: ['manager'],
     status: 200,
     async handler(ctx) {
-      requireRole(ctx, 'manager');
+      const manager = requireRole(ctx, 'manager');
       if (ctx.query.student_id) {
         const student = get("SELECT * FROM users WHERE id = ? AND role = 'student'", ctx.query.student_id);
         if (!student) throw err.notFound('学员不存在');
         return ctx.ok({ reports: listReportsForStudent(student.id) });
       }
       if (ctx.query.session_id) {
-        return ctx.ok({ report: latestReport(ctx.query.session_id), evaluation: evaluateSession(ctx.query.session_id) });
+        const session = requireSession(ctx.query.session_id, manager);
+        return ctx.ok(evaluationDetails(session.id));
       }
       const rows = all(
         `SELECT r.*, u.display_name AS student_name FROM evaluation_reports r
-           JOIN users u ON u.id = r.student_id ORDER BY r.created_at DESC LIMIT 100`,
+           JOIN active_training_sessions s ON s.id = r.session_id JOIN users u ON u.id = r.student_id ORDER BY r.created_at DESC LIMIT 100`,
       );
       return ctx.ok({
         reports: rows.map((row) => ({

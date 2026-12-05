@@ -6,8 +6,8 @@ CareerSim 一键启动（评委 / 本地演示）
 行为：
   1) 检查 Node 版本（需 >= 22.5）
   2) 若无 backend/.env，则从 backend/.env.example 复制一份
-  3) 若数据库不存在，自动执行 node tools/init.mjs
-  4) 启动后端并打印访问地址与演示账号
+  3) 启动后端，自动准备缺少的项目和工单模板
+  4) 打印访问地址
 参数：
   -Reset   启动前重置数据库（会清空演示数据）
   -Port    后端端口，默认 8000
@@ -48,8 +48,7 @@ if (-not (Test-Path $envFile)) {
 # 端口通过进程环境变量传递，避免改写 .env 引入编码问题
 $env:PORT = "$Port"
 
-$db = Join-Path $backend 'data\caresim.db'
-if ($Reset -or -not (Test-Path $db)) {
+if ($Reset) {
   Write-Host '初始化数据库...'
   & $nodeExe (Join-Path $backend 'tools\init.mjs') --reset
   if ($LASTEXITCODE -ne 0) { Write-Host '数据库初始化失败' -ForegroundColor Red; exit 1 }
@@ -59,8 +58,7 @@ Write-Host ''
 Write-Host '正在启动后端...' -ForegroundColor Green
 Write-Host "  API 地址 : http://127.0.0.1:$Port/api/v1"
 Write-Host "  健康检查 : http://127.0.0.1:$Port/api/v1/health"
-Write-Host '  演示账号 : student01 / Student@123 ；manager01 / Manager@123'
-Write-Host '  前端     : 由 C 角色构建，见 README 第 2 节；CORS 已允许 localhost:5173/5174'
+Write-Host '  前端     : 学生工作台与经理工作台，启动说明见 README 第 2 节'
 Write-Host '  关闭窗口即停止服务'
 Write-Host ''
 & $nodeExe (Join-Path $backend 'src\server.mjs')

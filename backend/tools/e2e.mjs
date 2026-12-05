@@ -155,9 +155,26 @@ const created = await api('POST', '/sessions', {
 });
 check('创建会话成功（201）', created.status === 201, created);
 const sessionId = created.data.session.id;
+const duplicateDraft = await api('POST', '/sessions', { token: studentToken, body: { project_id: project.id, mode: 'training' } });
+check('同项目同模式的待开始会话拒绝重复创建', duplicateDraft.status === 409
+  && duplicateDraft.code === 'SESSION_ALREADY_EXISTS' && duplicateDraft.details?.session_id === sessionId);
 const started = await api('POST', `/sessions/${sessionId}/start`, { token: studentToken, body: {} });
 check('启动会话成功', started.status === 200 && started.data.session.status === 'running', started);
 await idle('会话启动');
+const duplicateRunning = await api('POST', '/manager/sessions', {
+  token: managerToken, body: { project_id: project.id, student_id: created.data.session.student_id, mode: 'training' },
+});
+check('经理分配与学生创建共用运行中去重规则', duplicateRunning.status === 409 && duplicateRunning.details?.status === 'running');
+const { run: writeFixture } = await import('../src/db/index.mjs');
+const legacyDraft = 'test-legacy-duplicate-session';
+writeFixture(`INSERT INTO training_sessions (id, project_id, student_id, mode, status, phase, created_at)
+              VALUES (?, ?, ?, 'training', 'created', 'setup', ?)`, legacyDraft, project.id, created.data.session.student_id, new Date().toISOString());
+try {
+  const legacyStart = await api('POST', `/sessions/${legacyDraft}/start`, { token: studentToken, body: {} });
+  check('旧版重复草稿无法重复启动实训', legacyStart.status === 409 && legacyStart.details?.session_id === sessionId);
+} finally {
+  writeFixture('DELETE FROM training_sessions WHERE id = ?', legacyDraft);
+}
 
 let tickets = await ticketsOf(sessionId, studentToken);
 const dev1 = tickets.find((t) => t.code === 'DEV-001');
@@ -208,6 +225,8 @@ const claimDev1 = await claim(sessionId, studentToken, dev1.id);
 check('领取 DEV-001 后进入进行中', claimDev1.status === 'in_progress', claimDev1.status);
 const round1 = await submit(sessionId, studentToken, dev1.id, '提交当前工作区状态，验证验收流程与基线用例的失败情况。');
 check('提交返回真实测试结果', round1.job.status === 'succeeded', round1.job);
+const afterFailure = await api('GET', `/sessions/${sessionId}/submissions`, { token: studentToken });
+check('真实测试失败后提交进入拒绝终态', afterFailure.data?.submissions?.find(s => s.id === round1.submission.id)?.status === 'rejected');
 check(
   '提交任务的 job.result 含 run_id 与统计',
   Boolean(round1.job.result?.run_id) && typeof round1.job.result?.failed === 'number',
@@ -391,6 +410,8 @@ step('交付与能力评价');
 await idle('全部验收');
 const sessionDetail = await api('GET', `/sessions/${sessionId}`, { token: studentToken });
 check('会话进入已完成', sessionDetail.data.session.status === 'completed', sessionDetail.data.session.status);
+const duplicateComplete = await api('POST', '/sessions', { token: studentToken, body: { project_id: project.id, mode: 'training' } });
+check('已结项会话拒绝同模式重复创建', duplicateComplete.status === 409 && duplicateComplete.details?.status === 'completed');
 tickets = await ticketsOf(sessionId, studentToken);
 check('生成交付记录工单 DELIVER-001', tickets.some((t) => t.code === 'DELIVER-001'), tickets.map((t) => t.code));
 
@@ -408,6 +429,11 @@ check('学员画像已更新', Boolean(profile.data.profile) && profile.data.pro
 step('Agent 与事件追溯');
 const agentRuns = await api('GET', `/sessions/${sessionId}/agent-runs`, { token: managerToken });
 const runs = agentRuns.data.runs;
+const firstAssignment = runs.find(item => item.agent === 'pm' && item.trigger_type === 'SESSION_STARTED');
+const assignmentTrace = await api('GET', `/agent-runs/${firstAssignment?.id}`, { token: studentToken });
+const assignmentSteps = assignmentTrace.data?.run?.tool_calls ?? [];
+check('历史与当前工具调用可查看顺序和业务结果', assignmentSteps[0]?.step === 1
+  && /任务模板/.test(assignmentSteps[0].outcome) && assignmentSteps.some(call => /DEV-001/.test(call.outcome) && !call.args));
 for (const agent of ['pm', 'qa', 'mentor', 'customer', 'evaluator']) {
   if (agent === 'mentor') continue;
   check(`Agent ${agent} 有真实运行记录`, runs.some((r) => r.agent === agent), runs.map((r) => r.agent));
@@ -460,11 +486,52 @@ check('经理不得把工单指派给会话外学员（422）', badAssign.status
 
 const managerReports = await api('GET', '/manager/reports', { token: managerToken });
 check('经理端可查看评价报告', managerReports.data.reports.length >= 1, managerReports.data.reports.length);
+const managerPlan = await api('GET', `/manager/reports?session_id=${sessionId}`, { token: managerToken });
+const reportPlan = managerPlan.data?.recommendations ?? [];
+check('双端使用同一份有证据、练法和验收标准的建议', reportPlan.length === 3
+  && reportPlan.every(item => item.reason && item.actions.length >= 2 && item.success)
+  && JSON.stringify(reportPlan) === JSON.stringify(evaluation.data.recommendations));
 
 const studentDetail = await api('GET', `/manager/students/${(await api('GET', '/auth/me', { token: studentToken })).data.user.id}`, {
   token: managerToken,
 });
 check('经理端查看学员详情与画像', studentDetail.data.sessions.length >= 1 && Boolean(studentDetail.data.profile));
+
+step('训练删除权限和可见性');
+const inventory = projects.data.projects.find(item => item.code === 'INVENTORY-LEDGER');
+const training = (await api('POST', '/sessions', { token: studentToken, body: { project_id: inventory.id, mode: 'training' } })).data.session;
+const assessment = (await api('POST', '/sessions', { token: studentToken, body: { project_id: inventory.id, mode: 'assessment' } })).data.session;
+const assessed = await api('DELETE', '/sessions/' + assessment.id, { token: studentToken });
+check('考核无删除权限且记录仍存在', !assessment.can_delete && assessed.status === 403
+  && (await api('GET', '/sessions/' + assessment.id, { token: studentToken })).status === 200);
+const otherToken = await login('student02', 'Student@123');
+const otherDelete = await api('DELETE', '/sessions/' + training.id, { token: otherToken });
+const managerDelete = await api('DELETE', '/sessions/' + training.id, { token: managerToken });
+check('他人及经理不能删除这条训练', otherDelete.status === 403 && managerDelete.status === 403);
+const assigned = (await api('POST', '/manager/sessions', {
+  token: managerToken, body: { project_id: project.id, student_id: outsider.id, mode: 'training' },
+})).data.session;
+check('学员不能删除经理分配的训练', !assigned.can_delete
+  && (await api('DELETE', '/sessions/' + assigned.id, { token: otherToken })).status === 403);
+const { createJob, updateJob } = await import('../src/services/jobs.mjs');
+const busyJob = createJob({ type: 'PUBLIC_TEST', sessionId: training.id });
+const busy = await api('DELETE', '/sessions/' + training.id, { token: studentToken });
+check('异步任务存在时拒绝删除训练', busy.status === 409 && busy.code === 'SESSION_DELETE_BUSY');
+updateJob(busyJob, { status: 'succeeded' });
+await api('POST', `/sessions/${training.id}/start`, { token: studentToken, body: {} });
+await idle('用于复验删除的训练启动');
+const originalTickets = (await ticketsOf(training.id, studentToken)).length;
+const removed = await api('DELETE', `/sessions/${training.id}`, { token: studentToken });
+const [after, managerAfter, removedTicketList] = await Promise.all([
+  api('GET', '/sessions', { token: studentToken }), api('GET', '/manager/sessions', { token: managerToken }),
+  api('GET', `/manager/tickets?session_id=${training.id}`, { token: managerToken }),
+]);
+check('自建训练删除后双端列表、工单和详情同步隐藏', training.can_delete && originalTickets > 0 && removed.data?.deleted
+  && !after.data.sessions.some(s => s.id === training.id) && !managerAfter.data.sessions.some(s => s.id === training.id)
+  && removedTicketList.data?.tickets?.length === 0 && (await api('GET', `/sessions/${training.id}`, { token: studentToken })).status === 404);
+const recreated = await api('POST', '/sessions', { token: studentToken, body: { project_id: inventory.id, mode: 'training' } });
+check('已删除的训练可以重新创建而考核原记录保留', recreated.status === 201 && recreated.data.session.id !== training.id
+  && after.data.sessions.some(s => s.id === assessment.id));
 
 // 受信任测试资产保护（安全探针放在评价生成之后，避免污染学员评分证据）
 const finalFiles = await api('GET', `/sessions/${sessionId}/files`, { token: studentToken });

@@ -11,6 +11,7 @@
 | `task_templates` | 可验收任务模板（标准需求） |
 | `requirements` | 需求池（客户提出、模板范围内） |
 | `training_sessions` | 实训会话（一次实训） |
+| `training_session_deletions` |  |
 | `tickets` | 工单与状态机 |
 | `project_files` | 工作区文件与版本（乐观并发） |
 | `code_submissions` | 不可变提交快照 |

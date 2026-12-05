@@ -32,13 +32,13 @@ function listTestFiles(dir) {
     .map((name) => ({ name, abs: path.join(dir, name) }));
 }
 
-export function suiteSource(suite) {
+export function suiteSource(suite, scenarioKey = config.scenarioKey) {
   if (!SUITES[suite]) throw new Error(`unknown suite ${suite}`);
   if (suite === 'public') {
-    const dir = path.join(config.scenarioRoot, config.scenarioKey, 'tests', 'public');
+    const dir = path.join(config.scenarioRoot, scenarioKey, 'tests', 'public');
     return { suite, dir, prefix: 'tests/public', hidden: false, files: listTestFiles(dir) };
   }
-  const dir = path.join(config.hiddenRoot, config.scenarioKey, suite);
+  const dir = path.join(config.hiddenRoot, scenarioKey, suite);
   return { suite, dir, prefix: `__hidden__/${suite}`, hidden: true, files: listTestFiles(dir) };
 }
 
@@ -225,7 +225,12 @@ export async function runTests({
   kind,
   createdBy = 'system',
 }) {
-  const source = suiteSource(suite);
+  const project = get(
+    'SELECT p.scenario_key FROM training_sessions s JOIN projects p ON p.id = s.project_id WHERE s.id = ?',
+    sessionId,
+  );
+  if (!project) throw new Error('当前会话没有可运行的场景');
+  const source = suiteSource(suite, project.scenario_key);
   const runId = newId('trn');
   const createdAt = nowIso();
   const sourceFiles = submissionId ? submissionSnapshot(submissionId) : snapshotWorkspace(sessionId);

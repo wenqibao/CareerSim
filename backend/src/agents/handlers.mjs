@@ -102,6 +102,8 @@ export function registerAllHandlers() {
       );
     }
     if (runRow.status === 'failed') {
+      run("UPDATE code_submissions SET status = 'rejected' WHERE id = ? AND session_id = ? AND status IN ('submitted', 'accepting')",
+        payload.submission_id, session.id);
       emitEvent({
         type: 'TEST_FAILED',
         sessionId: event.session_id,
@@ -167,12 +169,7 @@ export function registerAllHandlers() {
   });
 
   registerHandler('TRAINING_COMPLETED', async ({ event }) => {
-    await runAgent({
-      agentKey: 'evaluator',
-      session: requireSessionById(event.session_id),
-      trigger: { type: event.type, eventId: event.id, payload: {} },
-      payload: {},
-    });
+    await triggerAgent('evaluator', event, {});
     completeSession(event.session_id);
   });
 
