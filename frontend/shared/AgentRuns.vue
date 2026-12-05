@@ -39,8 +39,9 @@ async function open(id) {
   await nextTick()
   const heading = detailHeading.value?.[0]
   heading?.focus({ preventScroll: true })
-  heading?.scrollIntoView({ block: 'start' })
   await loadingDetail
+  await nextTick()
+  if (selected.value === id) heading?.scrollIntoView({ block: 'start' })
 }
 
 onMounted(load)
