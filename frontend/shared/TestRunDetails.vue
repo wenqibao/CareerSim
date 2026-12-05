@@ -130,7 +130,7 @@ function tone(result) {
 </template>
 
 <style scoped>
-.run-description { display: grid; gap: 1rem; min-width: 0; }
+.run-description { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .run-header h3 { font-size: 1.18rem; margin: .2rem 0 0; overflow-wrap: anywhere; }
 .run-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .55rem; }
 .run-counts > div { background: var(--canvas); border: 1px solid var(--divider); border-radius: 10px; padding: .65rem .8rem; }
@@ -143,6 +143,6 @@ function tone(result) {
 .run-scope ul { padding-left: 1.3rem; margin-top: .45rem; }
 .run-scope li + li { margin-top: .3rem; }
 .run-results details, .test-next .action-row { margin-top: .5rem; }
-.run-results .test-output { margin-top: .45rem; overflow-wrap: anywhere; }
+.run-results .test-output { max-width: 100%; margin-top: .45rem; overflow-wrap: anywhere; }
 .run-results th[scope='row'] { font-weight: 550; text-align: left; }
 </style>
