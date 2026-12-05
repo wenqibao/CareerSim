@@ -25,12 +25,26 @@ const { data, error, loading, load, reset } = useRequest(async () => {
 const eventId = computed(() => typeof route.query.event === 'string' ? route.query.event : '')
 const activeEvent = computed(() => data.value?.events.find(event => event.id === eventId.value))
 const eventPanel = ref(null)
+const agentRuns = ref(null)
 const eventFilter = ref('')
 const eventTypes = computed(() => [...new Set((data.value?.events ?? []).map(event => event.type))])
 const visibleEvents = computed(() => (data.value?.events ?? []).filter(event => !eventFilter.value || event.type === eventFilter.value))
+const showSourceEvent = computed(() => eventId.value && !loading.value && !error.value
+  && (!eventFilter.value || !activeEvent.value || activeEvent.value.type === eventFilter.value))
 
 watch(sessionId, id => { reset(); eventFilter.value = ''; if (id) load() }, { immediate: true })
+watch(eventTypes, types => {
+  if (eventFilter.value && !types.includes(eventFilter.value)) eventFilter.value = ''
+})
+watch(eventId, () => {
+  if (eventFilter.value && activeEvent.value) eventFilter.value = activeEvent.value.type
+})
 watch([eventPanel, eventId], ([panel, id]) => { if (id && panel) panel.focus() }, { flush: 'post' })
+
+function refreshActivity() {
+  load()
+  agentRuns.value?.reload()
+}
 </script>
 
 <template>
@@ -38,13 +52,13 @@ watch([eventPanel, eventId], ([panel, id]) => { if (id && panel) panel.focus() }
   <section v-if="sessionId" class="work-panel" aria-labelledby="events-title">
     <div class="panel-heading">
       <h2 id="events-title">Agent 与事件时间线</h2>
-      <button type="button" class="secondary" :disabled="loading" @click="load">刷新</button>
+      <button type="button" class="secondary" :disabled="loading" @click="refreshActivity">刷新</button>
     </div>
     <LoadFeedback :loading="loading" :error="error" @retry="load" />
     <template v-if="data">
       <p v-if="data.mode === 'rule'" class="notice">当前后端采用规则模式。每条运行记录均标明当时的模式。</p>
       <p v-else-if="data.mode === 'model'" class="notice">当前后端采用大模型模式。每条运行记录均标明当时的模式。</p>
-      <section v-if="eventId && !loading && !error" ref="eventPanel" tabindex="-1" class="notice" aria-labelledby="selected-event-title">
+      <section v-if="showSourceEvent" ref="eventPanel" tabindex="-1" class="notice" aria-labelledby="selected-event-title">
         <h3 id="selected-event-title">来源事件</h3>
         <template v-if="activeEvent">
           <p><strong>{{ eventLabel(activeEvent.type) }}</strong> · {{ stateLabel(activeEvent.status) }} · {{ dateLabel(activeEvent.created_at) }}</p>
@@ -63,10 +77,11 @@ watch([eventPanel, eventId], ([panel, id]) => { if (id && panel) panel.focus() }
       <p v-if="data.events.length === 0">此会话暂无事件。</p>
       <div v-else class="inline-fields event-toolbar">
         <label for="event-type">事件类型</label>
-        <select id="event-type" v-model="eventFilter">
+        <select id="event-type" v-model="eventFilter" aria-describedby="event-filter-scope">
           <option value="">全部事件</option>
           <option v-for="type in eventTypes" :key="type" :value="type">{{ eventLabel(type) }}</option>
         </select>
+        <small id="event-filter-scope">同时筛选事件时间线和 Agent 运行记录</small>
       </div>
       <ol v-if="visibleEvents.length" class="business-list event-list">
         <li v-for="event in visibleEvents" :key="event.id">
@@ -77,6 +92,6 @@ watch([eventPanel, eventId], ([panel, id]) => { if (id && panel) panel.focus() }
       </ol>
     </template>
   </section>
-  <MentorPanel v-if="sessionId && portal.role === 'student'" :key="'mentor-' + sessionId" :session-id="sessionId" @answered="load" />
-  <AgentRuns v-if="sessionId" :key="'runs-' + sessionId" :session-id="sessionId" />
+  <MentorPanel v-if="sessionId && portal.role === 'student'" :key="'mentor-' + sessionId" :session-id="sessionId" @answered="refreshActivity" />
+  <AgentRuns v-if="sessionId" ref="agentRuns" :key="'runs-' + sessionId" :session-id="sessionId" :event-type="eventFilter" />
 </template>
