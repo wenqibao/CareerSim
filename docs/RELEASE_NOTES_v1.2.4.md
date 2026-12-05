@@ -1,4 +1,4 @@
-# CareerSim Agents v1.2.2
+# CareerSim Agents v1.2.4
 
 本版本是 **v1.2.0 之后的缺陷修复版本**，不改变接口合同的主干语义，只补两个真实业务链问题。
 
@@ -67,4 +67,5 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 ## 变更记录
 
 详见 [CHANGELOG.md](CHANGELOG.md)。
+
 
