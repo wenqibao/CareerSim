@@ -56,8 +56,8 @@ function refreshActivity() {
     </div>
     <LoadFeedback :loading="loading" :error="error" @retry="load" />
     <template v-if="data">
-      <p v-if="data.mode === 'rule'" class="notice">当前后端采用规则模式。每条运行记录均标明当时的模式。</p>
-      <p v-else-if="data.mode === 'model'" class="notice">当前后端采用大模型模式。每条运行记录均标明当时的模式。</p>
+      <p v-if="data.mode === 'rule'" class="notice">当前新触发的 Agent 运行使用规则模式。历史记录显示生成时的模式。</p>
+      <p v-else-if="data.mode === 'model'" class="notice">当前新触发的 Agent 运行使用大模型模式。历史记录显示生成时的模式。</p>
       <section v-if="showSourceEvent" ref="eventPanel" tabindex="-1" class="notice" aria-labelledby="selected-event-title">
         <h3 id="selected-event-title">来源事件</h3>
         <template v-if="activeEvent">
