@@ -11,7 +11,7 @@ import { redactHidden, redactDeep } from '../core/redaction.mjs';
 import { getAgentRun, mapAgentRun } from '../agents/runtime.mjs';
 import { sharedToolCall } from '../agents/trace.mjs';
 import { createJob } from '../services/jobs.mjs';
-import { evaluateSession, buildReportSummary, latestReport, listReportsForStudent } from '../services/evaluation.mjs';
+import { evaluationDetails, latestProfileForStudent, listReportsForStudent } from '../services/evaluation.mjs';
 import { publicUser } from '../core/auth.mjs';
 
 export const agenticRoutes = [
@@ -237,14 +237,7 @@ export const agenticRoutes = [
     async handler(ctx) {
       const user = requireUser(ctx);
       const session = requireSession(ctx.params.id, user);
-      const evaluation = evaluateSession(session.id);
-      const report = latestReport(session.id);
-      const payload = {
-        evaluation,
-        report,
-        summary_preview: report ? report.summary : buildReportSummary(evaluation),
-        rules_version: evaluation.rules_version,
-      };
+      const payload = evaluationDetails(session.id);
       return ctx.ok(user.role === 'student' ? redactDeep(payload, session.id) : payload);
     },
   },
@@ -258,10 +251,7 @@ export const agenticRoutes = [
     async handler(ctx) {
       const user = requireUser(ctx);
       if (user.role !== 'student') throw err.forbidden('该接口供学员使用');
-      const profile = get(
-        'SELECT * FROM skill_profiles WHERE student_id = ? ORDER BY updated_at DESC LIMIT 1',
-        user.id,
-      );
+      const profile = latestProfileForStudent(user.id);
       return ctx.ok({
         student: publicUser(user),
         profile: profile

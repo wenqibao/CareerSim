@@ -45,6 +45,7 @@
 | POST | `/sessions` | 创建实训会话（经理可指定 student_id） | 登录用户 | 201 |
 | GET | `/sessions` | 本人历史会话（经理可查全部） | 登录用户 | 200 |
 | GET | `/sessions/:id` | 会话详情 | 登录用户 | 200 |
+| DELETE | `/sessions/:id` | 删除本人自行创建的训练（考核与经理分配不可删除） | student | 200 |
 | POST | `/sessions/:id/start` | 开始实训（播种工作区并触发 PM 派单） | 登录用户 | 200 |
 | GET | `/sessions/:id/progress` | 实训进度 | 登录用户 | 200 |
 

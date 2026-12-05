@@ -146,19 +146,7 @@ function pmPlan(state) {
   if (trigger === 'PROFILE_UPDATED') {
     if (!called(state, 'get_student_profile')) return { tool: 'get_student_profile' };
     if (!called(state, 'recommend_next_task')) {
-      const profile = resultOf(state, 'get_student_profile')?.profile;
-      const scores = profile?.scores ?? {};
-      const entries = Object.entries(scores).filter(([key]) => key !== 'total_score');
-      const weakest = entries
-        .filter(([, value]) => value && value.evaluated && value.score !== null)
-        .sort((a, b) => a[1].score - b[1].score)[0];
-      return {
-        tool: 'recommend_next_task',
-        args: {
-          focus: weakest ? `${weakest[0]} 相关场景` : '综合调试与验证能力',
-          reason: weakest ? `画像中该维度得分最低（${weakest[1].score}）` : '完成本轮实训后建议保持训练节奏',
-        },
-      };
+      return { tool: 'recommend_next_task' };
     }
     return { done: true, message: '已基于画像给出后续训练建议' };
   }

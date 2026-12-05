@@ -18,6 +18,9 @@ const mode = ref('training')
 const action = ref('')
 const feedback = ref('')
 const actionError = ref('')
+const deleteDialog = ref(null)
+const deleteCandidate = ref(null)
+const deleteError = ref('')
 const sessionKey = (projectId, sessionMode) => `${projectId}:${sessionMode}`
 const preferredSessions = computed(() => {
   const rank = { running: 0, completed: 1, archived: 1, created: 2 }
@@ -70,6 +73,31 @@ function start(session) {
     '实训已开始，可前往工单中心查看派单。')
 }
 
+function confirmDeletion(session) {
+  deleteCandidate.value = session
+  deleteError.value = ''
+  deleteDialog.value.showModal()
+}
+
+async function removeTraining() {
+  if (action.value || !deleteCandidate.value) return
+  const session = deleteCandidate.value
+  action.value = session.id
+  actionError.value = ''
+  feedback.value = ''
+  deleteError.value = ''
+  try {
+    await auth.api('DELETE', '/sessions/' + encodeURIComponent(session.id))
+    deleteDialog.value.close()
+    feedback.value = '训练已删除。'
+    await load()
+  } catch (failure) {
+    deleteError.value = failure.message
+  } finally {
+    action.value = ''
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -117,10 +145,11 @@ onMounted(load)
             <span class="badge">{{ stateLabel(session.status) }}</span>
           </div>
           <p>{{ trainingModeLabel(session.mode) }} · {{ dateLabel(session.created_at) }}</p>
-          <button v-if="session.status === 'created'" type="button" class="secondary" :disabled="Boolean(action)" @click="start(session)">
-            {{ action === session.id ? '正在启动…' : '开始实训' }}
-          </button>
-          <div v-else class="action-row"><RouterLink class="action-link" :to="{ path: '/tickets', query: { session: session.id } }">查看工单</RouterLink></div>
+          <div class="action-row">
+            <button v-if="session.status === 'created'" type="button" class="secondary" :disabled="Boolean(action)" @click="start(session)">开始实训</button>
+            <RouterLink v-else class="action-link" :to="{ path: '/tickets', query: { session: session.id } }">查看工单</RouterLink>
+            <button v-if="session.can_delete" type="button" class="secondary delete-training" :disabled="Boolean(action)" @click="confirmDeletion(session)">删除训练</button>
+          </div>
         </li>
       </ul>
       <details v-if="duplicateDrafts.length" class="ticket-detail">
@@ -128,8 +157,27 @@ onMounted(load)
         <ul class="business-list"><li v-for="session in duplicateDrafts" :key="session.id">
           <strong>{{ session.project_name ?? '实训项目' }}</strong>
           <p>{{ trainingModeLabel(session.mode) }} · {{ dateLabel(session.created_at) }} · 请使用已有会话</p>
+          <button v-if="session.can_delete" type="button" class="secondary delete-training" :disabled="Boolean(action)" @click="confirmDeletion(session)">删除训练</button>
         </li></ul>
       </details>
     </section>
   </div>
+  <dialog ref="deleteDialog" aria-labelledby="delete-training-title" @cancel="action && $event.preventDefault()">
+    <h2 id="delete-training-title">删除训练</h2>
+    <p v-if="deleteCandidate">「{{ deleteCandidate.project_name ?? '该实训项目' }}」的本次训练及关联记录将从工作台与历史移除。</p>
+    <p v-if="deleteError" role="alert" class="notice error">{{ deleteError }}</p>
+    <div class="action-row">
+      <button type="button" class="secondary" autofocus :disabled="Boolean(action)" @click="deleteDialog.close()">取消</button>
+      <button type="button" class="primary delete-confirm" :disabled="Boolean(action)" @click="removeTraining">{{ action ? '正在删除…' : '确认删除' }}</button>
+    </div>
+  </dialog>
 </template>
+
+<style scoped>
+dialog { width: min(32rem, calc(100% - 2rem)); padding: 1.6rem; color: var(--ink); background: var(--surface); border: 1px solid var(--divider); border-radius: 16px; }
+dialog::backdrop { background: #172c2480; }
+dialog .action-row { margin-top: 1rem; justify-content: flex-end; }
+.delete-training { color: #912f30; }
+.delete-confirm { background: #912f30; border-color: #912f30; }
+.delete-confirm:hover:not(:disabled) { background: #762628; border-color: #762628; }
+</style>

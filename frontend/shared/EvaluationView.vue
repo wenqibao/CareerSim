@@ -13,15 +13,12 @@ const { sessionId, sessionPath } = useTrainingSession()
 const { data, loading, error, load, reset } = useRequest(() => portal.role === 'manager'
   ? auth.api('GET', '/manager/reports', { params: { session_id: sessionId.value } })
   : auth.api('GET', sessionPath('/evaluation')))
-const recommendations = useRequest(async () => {
-  const { messages } = await auth.api('GET', sessionPath('/messages'))
-  return messages.filter(item => item.meta?.kind === 'recommendation')
-})
 const summaryLabels = {
   tickets_total: '工单', tickets_done: '已完成必做工单', bug_tickets: '缺陷工单', bugs_closed: '已关闭缺陷',
   submissions: '提交', test_runs: '测试运行', self_test_runs: '公开自测', mentor_messages: '导师消息',
 }
 const report = computed(() => data.value?.report)
+const recommendations = computed(() => data.value?.recommendations ?? [])
 const evaluation = computed(() => data.value?.evaluation)
 const coverage = computed(() => report.value?.coverage ?? evaluation.value?.coverage)
 const metrics = computed(() => report.value?.evidence ?? evaluation.value?.evidence_summary)
@@ -35,8 +32,7 @@ const dimensions = computed(() => {
 const showRadar = computed(() => dimensions.value.length >= 3
   && dimensions.value.every(dimension => dimension.evaluated && Number.isFinite(dimension.score)))
 
-watch(sessionId, id => { reset(); recommendations.reset(); if (id) load() }, { immediate: true })
-watch(() => report.value?.id, id => { recommendations.reset(); if (id) recommendations.load() })
+watch(sessionId, id => { reset(); if (id) load() }, { immediate: true })
 </script>
 
 <template>
@@ -84,12 +80,22 @@ watch(() => report.value?.id, id => { recommendations.reset(); if (id) recommend
       <p v-if="report?.summary" class="preserve-lines">{{ report.summary }}</p>
       <div v-if="report" class="ticket-detail">
         <h3>后续训练建议</h3>
-        <LoadFeedback :loading="recommendations.loading.value" :error="recommendations.error.value" @retry="recommendations.load" />
-        <p v-if="recommendations.data.value?.length === 0">暂无后续训练建议。</p>
-        <ul v-else-if="recommendations.data.value" class="business-list">
-          <li v-for="item in recommendations.data.value" :key="item.id" class="preserve-lines">{{ item.content }}</li>
-        </ul>
+        <p v-if="!recommendations.length">暂无后续训练建议。</p>
+        <ol v-else class="business-list training-recommendations">
+          <li v-for="item in recommendations" :key="item.key">
+            <div class="row-heading"><h4>{{ item.title }}</h4><span class="badge">{{ item.focus }} · {{ item.dimension }}</span></div>
+            <p>{{ item.reason }}</p>
+            <ul><li v-for="action in item.actions" :key="action">{{ action }}</li></ul>
+            <p><strong>验收标准</strong> {{ item.success }}</p>
+          </li>
+        </ol>
       </div>
     </template>
   </section>
 </template>
+
+<style scoped>
+.training-recommendations h4 { margin: 0; }
+.training-recommendations ul { margin: .45rem 0; padding-left: 1.3rem; }
+.training-recommendations ul li { padding: .12rem 0; }
+</style>

@@ -116,10 +116,7 @@ export const TOOLS = {
     description: '读取当前学员的能力画像（可能为空）',
     parameters: { type: 'object', properties: {} },
     async run(ctx) {
-      const row = get(
-        'SELECT * FROM skill_profiles WHERE student_id = ? ORDER BY updated_at DESC LIMIT 1',
-        ctx.session.student_id,
-      );
+      const row = evaluationService.latestProfileForStudent(ctx.session.student_id);
       return ok({ profile: row ? { version: row.version, scores: safeJsonParse(row.scores, {}) } : null });
     },
   },
@@ -525,28 +522,12 @@ export const TOOLS = {
   },
 
   recommend_next_task: {
-    description: '基于能力画像与完成情况推荐后续训练任务',
-    parameters: {
-      type: 'object',
-      properties: { focus: { type: 'string' }, reason: { type: 'string' } },
-      required: ['focus'],
-    },
-    async run(ctx, args) {
-      const profile = get(
-        'SELECT * FROM skill_profiles WHERE student_id = ? ORDER BY updated_at DESC LIMIT 1',
-        ctx.session.student_id,
-      );
-      const scores = profile ? safeJsonParse(profile.scores, {}) : {};
-      agentSay(
-        ctx,
-        `【后续训练建议】重点：${args.focus}\n依据：${args.reason ?? '本次实训证据'}\n参考画像：${
-          Object.entries(scores)
-            .map(([k, v]) => `${k}=${v?.score ?? '未评估'}`)
-            .join('，') || '暂无画像'
-        }`,
-        { kind: 'recommendation', focus: args.focus },
-      );
-      return ok({ focus: args.focus });
+    description: '根据本会话的评价证据读取下一项优先训练任务，可在能力报告中查看完整计划',
+    parameters: { type: 'object', properties: {} },
+    async run(ctx) {
+      const evaluation = evaluationService.evaluateSession(ctx.session.id);
+      const [next] = evaluationService.sessionRecommendations(ctx.session.id, evaluation);
+      return ok({ focus: next.title, next });
     },
   },
 
@@ -1045,16 +1026,14 @@ export const TOOLS = {
   },
 
   recommend_training: {
-    description: '基于短板维度给出后续训练建议',
+    description: '依据本会话的分数及证据生成带练习步骤和验收标准的训练建议',
     parameters: { type: 'object', properties: {} },
     async run(ctx) {
       const evaluation = ctx.memory.evaluation ?? evaluationService.evaluateSession(ctx.session.id);
-      const weak = evaluation.dimensions.filter((d) => d.evaluated && d.score < 70).map((d) => d.name);
-      const focus = weak.length ? weak.join('、') : '保持实战节奏，提升复杂场景迁移能力';
-      agentSay(ctx, `【后续训练建议】重点：${focus}\n依据：本次实训各维度得分与证据覆盖。`, {
-        kind: 'recommendation',
-      });
-      return ok({ focus });
+      const recommendations = evaluationService.sessionRecommendations(ctx.session.id, evaluation);
+      agentSay(ctx, `本次能力报告已生成 ${recommendations.length} 项后续练习。优先完成「${recommendations[0].title}」，打开报告可查看证据、步骤与验收标准。`,
+        { kind: 'training_plan_ready', count: recommendations.length });
+      return ok({ recommendations });
     },
   },
 };

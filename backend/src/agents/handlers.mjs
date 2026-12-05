@@ -169,12 +169,7 @@ export function registerAllHandlers() {
   });
 
   registerHandler('TRAINING_COMPLETED', async ({ event }) => {
-    await runAgent({
-      agentKey: 'evaluator',
-      session: requireSessionById(event.session_id),
-      trigger: { type: event.type, eventId: event.id, payload: {} },
-      payload: {},
-    });
+    await triggerAgent('evaluator', event, {});
     completeSession(event.session_id);
   });
 

@@ -6,9 +6,9 @@ import { newId, nowIso } from './core/util.mjs';
 import { additionalScenarios } from './scenario-catalog.mjs';
 
 const STUDENTS = [
-  { username: 'student01', displayName: '学员一' },
-  { username: 'student02', displayName: '学员二' },
-  { username: 'student03', displayName: '学员三' },
+  { username: 'student01', displayName: '沈亦凡' },
+  { username: 'student02', displayName: '顾安宁' },
+  { username: 'student03', displayName: '程书言' },
 ];
 
 export const PROJECT = {

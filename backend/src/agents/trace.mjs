@@ -63,6 +63,8 @@ export function describeToolCall(call, index) {
       break;
     case 'get_training_history': details.push(counts(data.tickets, '工单'), counts(data.submissions, '提交')); break;
     case 'get_test_evidence': details.push(counts(data.runs, '可核对的测试运行')); break;
+    case 'recommend_training': details.push(counts(data.recommendations, '有验收标准的训练建议')); break;
+    case 'recommend_next_task': if (typeof data.next?.title === 'string') details.push(data.next.title); break;
     case 'calculate_skill_scores': case 'update_skill_profile': case 'generate_skill_report':
       if (numeric(data.total_score)) details.push(`综合得分 ${data.total_score}`);
       if (numeric(data.coverage?.evaluated) && numeric(data.coverage?.total)) details.push(`覆盖 ${data.coverage.evaluated}/${data.coverage.total} 个维度`);

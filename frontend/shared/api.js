@@ -38,7 +38,7 @@ export async function request(method, url, { data, token, params, timeout } = {}
     if (status === 409 && envelope?.code === 'FILE_VERSION_CONFLICT') {
       metadata.fileConflict = envelope.details
     }
-    if (status === 409 && envelope?.code === 'SESSION_ALREADY_EXISTS') {
+    if (status === 409 && ['SESSION_ALREADY_EXISTS', 'SESSION_DELETE_BUSY'].includes(envelope?.code)) {
       throw new ApiError('conflict', envelope.message, metadata)
     }
     if (detail) throw new ApiError(...detail, metadata)

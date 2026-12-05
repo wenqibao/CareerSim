@@ -6,6 +6,7 @@ import { safeJsonParse } from '../core/util.mjs';
 import { listTickets } from './tickets.mjs';
 import { listSubmissions, submissionSnapshot } from './submissions.mjs';
 import { listTestRunsForSession, listTestResults } from '../testing/executor.mjs';
+import { buildTrainingRecommendations } from './training-recommendations.mjs';
 
 export const DIMENSIONS = [
   { key: 'requirement_understanding', name: '需求理解', weight: 15 },
@@ -32,7 +33,7 @@ function dim(key, score, evidence) {
 }
 
 export function evaluateSession(sessionId) {
-  const session = get('SELECT * FROM training_sessions WHERE id = ?', sessionId);
+  const session = get('SELECT * FROM active_training_sessions WHERE id = ?', sessionId);
   if (!session) return null;
 
   const tickets = listTickets(sessionId);
@@ -208,7 +209,7 @@ export function latestReport(sessionId) {
 
 export function listReportsForStudent(studentId) {
   return all(
-    'SELECT * FROM evaluation_reports WHERE student_id = ? ORDER BY created_at DESC',
+    'SELECT r.* FROM evaluation_reports r JOIN active_training_sessions s ON s.id = r.session_id WHERE r.student_id = ? ORDER BY r.created_at DESC',
     studentId,
   ).map((row) => ({
     id: row.id,
@@ -219,6 +220,32 @@ export function listReportsForStudent(studentId) {
     summary: row.summary,
     created_at: row.created_at,
   }));
+}
+
+export function latestProfileForStudent(studentId) {
+  return get(`SELECT p.* FROM skill_profiles p WHERE p.student_id = ? AND
+    (p.session_id IS NULL OR EXISTS (SELECT 1 FROM active_training_sessions s WHERE s.id = p.session_id))
+    ORDER BY p.updated_at DESC, p.version DESC LIMIT 1`, studentId);
+}
+
+export function sessionRecommendations(sessionId, evaluation, report = latestReport(sessionId)) {
+  const project = get('SELECT p.scenario_key FROM active_training_sessions s JOIN projects p ON p.id = s.project_id WHERE s.id = ?', sessionId);
+  const dimensions = report ? DIMENSIONS.map(dimension => ({
+    ...dimension, score: report.scores[dimension.key]?.score ?? null, evaluated: Boolean(report.scores[dimension.key]?.evaluated),
+  })) : evaluation.dimensions;
+  return buildTrainingRecommendations(dimensions, report?.evidence ?? evaluation.evidence_summary, project?.scenario_key);
+}
+
+export function evaluationDetails(sessionId) {
+  const evaluation = evaluateSession(sessionId);
+  const report = latestReport(sessionId);
+  return {
+    evaluation,
+    report,
+    recommendations: report ? sessionRecommendations(sessionId, evaluation, report) : [],
+    summary_preview: report ? report.summary : buildReportSummary(evaluation),
+    rules_version: evaluation.rules_version,
+  };
 }
 
 export { listTestResults };

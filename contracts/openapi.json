@@ -612,6 +612,52 @@
             "description": "参数异常"
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "会话"
+        ],
+        "summary": "删除本人自行创建的训练（考核与经理分配不可删除）",
+        "description": "仅限角色：student",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "标准业务响应",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或令牌失效"
+          },
+          "403": {
+            "description": "无权限或角色不符"
+          },
+          "409": {
+            "description": "状态/版本冲突"
+          },
+          "422": {
+            "description": "参数异常"
+          }
+        }
       }
     },
     "/api/v1/sessions/:id/start": {
