@@ -1,6 +1,6 @@
 {
   "name": "caresim-backend",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "CareerSim Agents 后端（A 角色）：认证/会话/工单/工作区/真实测试执行/五 Agent 运行时/事件驱动/评价",
