@@ -38,7 +38,8 @@ async function open(id) {
   const loadingDetail = detail.load(id)
   await nextTick()
   const heading = detailHeading.value?.[0]
-  heading?.focus()
+  heading?.focus({ preventScroll: true })
+  heading?.scrollIntoView({ block: 'start' })
   await loadingDetail
 }
 
@@ -94,5 +95,6 @@ onMounted(load)
 
 <style scoped>
 .trace-detail { padding: 1rem; border: 1px solid var(--divider); border-radius: 12px; background: var(--sidebar); }
+.trace-detail h3 { scroll-margin-top: 5rem; }
 .trace-list { margin-top: .65rem; }
 </style>
