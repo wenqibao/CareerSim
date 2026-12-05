@@ -10,13 +10,17 @@ const { auth } = usePortal()
 const { data, loading, error, load } = useRequest(() => auth.api('GET', '/meta/config'))
 const modelCheck = useRequest(() => auth.api('POST', '/meta/model-check', { timeout: 20000 }))
 const missingLabels = { LLM_BASE_URL: '接口地址', LLM_API_KEY: 'API Key', LLM_MODEL: '模型名称' }
+function refresh() {
+  modelCheck.reset()
+  return load()
+}
 onMounted(load)
 </script>
 
 <template>
   <div class="home-grid">
     <section class="work-panel" aria-labelledby="runtime-config">
-      <div class="panel-heading"><h2 id="runtime-config">运行配置</h2><button class="secondary" :disabled="loading" @click="load">刷新</button></div>
+      <div class="panel-heading"><h2 id="runtime-config">运行配置</h2><button class="secondary" :disabled="loading" @click="refresh">刷新</button></div>
       <LoadFeedback :loading="loading" :error="error" @retry="load" />
       <dl v-if="data" class="stat-pairs">
         <div><dt>评价规则版本</dt><dd>{{ data.rules_version }}</dd></div>

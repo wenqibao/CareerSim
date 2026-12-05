@@ -165,6 +165,16 @@ const duplicateRunning = await api('POST', '/manager/sessions', {
   token: managerToken, body: { project_id: project.id, student_id: created.data.session.student_id, mode: 'training' },
 });
 check('经理分配与学生创建共用运行中去重规则', duplicateRunning.status === 409 && duplicateRunning.details?.status === 'running');
+const { run: writeFixture } = await import('../src/db/index.mjs');
+const legacyDraft = 'test-legacy-duplicate-session';
+writeFixture(`INSERT INTO training_sessions (id, project_id, student_id, mode, status, phase, created_at)
+              VALUES (?, ?, ?, 'training', 'created', 'setup', ?)`, legacyDraft, project.id, created.data.session.student_id, new Date().toISOString());
+try {
+  const legacyStart = await api('POST', `/sessions/${legacyDraft}/start`, { token: studentToken, body: {} });
+  check('旧版重复草稿无法重复启动实训', legacyStart.status === 409 && legacyStart.details?.session_id === sessionId);
+} finally {
+  writeFixture('DELETE FROM training_sessions WHERE id = ?', legacyDraft);
+}
 
 let tickets = await ticketsOf(sessionId, studentToken);
 const dev1 = tickets.find((t) => t.code === 'DEV-001');

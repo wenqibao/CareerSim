@@ -18,19 +18,27 @@ const mode = ref('training')
 const action = ref('')
 const feedback = ref('')
 const actionError = ref('')
-const existingByProject = computed(() => {
-  const rank = { running: 0, created: 1, completed: 2, archived: 2 }
+const sessionKey = (projectId, sessionMode) => `${projectId}:${sessionMode}`
+const preferredSessions = computed(() => {
+  const rank = { running: 0, completed: 1, archived: 1, created: 2 }
   const entries = new Map()
   for (const session of data.value?.sessions ?? []) {
-    if (session.mode !== mode.value) continue
-    const existing = entries.get(session.project_id)
-    if (!existing || rank[session.status] < rank[existing.status]) entries.set(session.project_id, session)
+    const key = sessionKey(session.project_id, session.mode)
+    const existing = entries.get(key)
+    if (!existing || rank[session.status] < rank[existing.status]
+      || (rank[session.status] === rank[existing.status] && `${session.created_at}/${session.id}` < `${existing.created_at}/${existing.id}`)) {
+      entries.set(key, session)
+    }
   }
   return entries
 })
+const duplicateDrafts = computed(() => (data.value?.sessions ?? []).filter(session =>
+  session.status === 'created' && preferredSessions.value.get(sessionKey(session.project_id, session.mode))?.id !== session.id,
+))
+const visibleSessions = computed(() => (data.value?.sessions ?? []).filter(session => !duplicateDrafts.value.includes(session)))
 const projectCards = computed(() => (data.value?.projects ?? []).map(project => ({
   ...project,
-  existing: existingByProject.value.get(project.id),
+  existing: preferredSessions.value.get(sessionKey(project.id, mode.value)),
 })))
 
 async function changeSession(key, request, message) {
@@ -51,7 +59,7 @@ async function changeSession(key, request, message) {
 }
 
 function create(project) {
-  if (existingByProject.value.has(project.id)) return
+  if (preferredSessions.value.has(sessionKey(project.id, mode.value))) return
   return changeSession(project.id, () => auth.api('POST', '/sessions', {
     data: { project_id: project.id, mode: mode.value },
   }), '实训会话已创建。')
@@ -101,9 +109,9 @@ onMounted(load)
     </section>
     <section class="work-panel" aria-labelledby="my-sessions-title">
       <h2 id="my-sessions-title">我的实训会话</h2>
-      <p v-if="data.sessions.length === 0" class="empty-note">暂无实训会话。</p>
+      <p v-if="visibleSessions.length === 0" class="empty-note">暂无实训会话。</p>
       <ul v-else class="business-list">
-        <li v-for="session in data.sessions" :key="session.id">
+        <li v-for="session in visibleSessions" :key="session.id">
           <div class="row-heading">
             <strong>{{ session.project_name ?? data.projects.find(project => project.id === session.project_id)?.name ?? '实训项目' }}</strong>
             <span class="badge">{{ stateLabel(session.status) }}</span>
@@ -115,6 +123,13 @@ onMounted(load)
           <div v-else class="action-row"><RouterLink class="action-link" :to="{ path: '/tickets', query: { session: session.id } }">查看工单</RouterLink></div>
         </li>
       </ul>
+      <details v-if="duplicateDrafts.length" class="ticket-detail">
+        <summary>历史重复记录（{{ duplicateDrafts.length }} 条）</summary>
+        <ul class="business-list"><li v-for="session in duplicateDrafts" :key="session.id">
+          <strong>{{ session.project_name ?? '实训项目' }}</strong>
+          <p>{{ trainingModeLabel(session.mode) }} · {{ dateLabel(session.created_at) }} · 请使用已有会话</p>
+        </li></ul>
+      </details>
     </section>
   </div>
 </template>

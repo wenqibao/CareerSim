@@ -60,6 +60,22 @@ export function listSessionsForStudent(studentId) {
   ).map(mapSession);
 }
 
+function existingSession(projectId, studentId, mode) {
+  return get(
+    `SELECT id, status FROM training_sessions WHERE project_id = ? AND student_id = ? AND mode = ?
+     ORDER BY CASE status WHEN 'running' THEN 0 WHEN 'completed' THEN 1 WHEN 'archived' THEN 1 ELSE 2 END,
+              created_at ASC, id ASC LIMIT 1`,
+    projectId, studentId, mode,
+  );
+}
+
+function duplicateSession(existing) {
+  const message = ['completed', 'archived'].includes(existing.status)
+    ? '该项目的此模式已有结项记录，请查看已有记录。'
+    : '该项目的此模式已有实训，请继续现有会话。';
+  return err.conflict(message, 'SESSION_ALREADY_EXISTS', { session_id: existing.id, status: existing.status });
+}
+
 export function createSession({ projectId, studentId, mode = 'training', managerId = null }) {
   const project = getProject(projectId);
   if (!project) throw err.notFound('项目不存在');
@@ -68,17 +84,8 @@ export function createSession({ projectId, studentId, mode = 'training', manager
   const student = get("SELECT id FROM users WHERE id = ? AND role = 'student' AND status = 'active'", studentId);
   if (!student) throw err.notFound('学员不存在');
   return tx(() => {
-    const existing = get(
-      `SELECT id, status FROM training_sessions WHERE project_id = ? AND student_id = ? AND mode = ?
-       ORDER BY CASE status WHEN 'running' THEN 0 WHEN 'created' THEN 1 ELSE 2 END, created_at DESC, id DESC LIMIT 1`,
-      projectId, studentId, mode,
-    );
-    if (existing) {
-      const message = ['completed', 'archived'].includes(existing.status)
-        ? '该项目的此模式已有结项记录，请查看已有记录。'
-        : '该项目的此模式已有实训，请继续现有会话。';
-      throw err.conflict(message, 'SESSION_ALREADY_EXISTS', { session_id: existing.id, status: existing.status });
-    }
+    const existing = existingSession(projectId, studentId, mode);
+    if (existing) throw duplicateSession(existing);
     const id = newId('ses');
     run(
       `INSERT INTO training_sessions (id, project_id, student_id, manager_id, mode, status, phase, created_at)
@@ -135,6 +142,10 @@ export function seedWorkspace(sessionRow) {
 
 export function startSession(sessionRow, actor) {
   return tx(() => {
+    if (sessionRow.status === 'created') {
+      const existing = existingSession(sessionRow.project_id, sessionRow.student_id, sessionRow.mode);
+      if (existing && existing.id !== sessionRow.id) throw duplicateSession(existing);
+    }
     const update = run(
       "UPDATE training_sessions SET status = 'running', phase = 'development', started_at = ? WHERE id = ? AND status = 'created'",
       nowIso(),
