@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { usePortal } from './portal.js'
 import { useTrainingSession } from './useTrainingSession.js'
@@ -7,6 +7,7 @@ import { useRequest } from './useRequest.js'
 import { dateLabel, stateLabel } from './businessLabels.js'
 import LoadFeedback from './LoadFeedback.vue'
 import SessionPicker from './SessionPicker.vue'
+import TestRunDetails from './TestRunDetails.vue'
 
 const { auth, portal } = usePortal()
 const manager = portal.role === 'manager'
@@ -26,6 +27,8 @@ function submissionStatus(entry) {
 const tickets = useRequest(() => auth.api('GET', sessionPath('/tickets')))
 const detail = useRequest(id => auth.api('GET', '/test-runs/' + encodeURIComponent(id)))
 const detailId = ref('')
+const detailHeading = ref(null)
+let detailTrigger = null
 const starting = ref(false)
 const polling = ref(false)
 const coolingDown = ref(false)
@@ -48,6 +51,7 @@ const testStates = {
   pass: '通过', fail: '失败', skip: '已跳过',
   queued: '排队中', running: '运行中', succeeded: '执行结束',
 }
+function testStateLabel(status) { return testStates[status] ?? stateLabel(status) }
 let sequence = 0
 let cooldownTimer
 
@@ -69,6 +73,7 @@ watch(sessionId, id => {
   submissions.reset()
   tickets.reset()
   detailId.value = ''
+  detailTrigger = null
   jobId.value = ''
   jobState.value = ''
   jobKind.value = ''
@@ -78,15 +83,29 @@ watch(sessionId, id => {
   ticketId.value = typeof route.query.ticket === 'string' ? route.query.ticket : ''
   summary.value = ''
   clearCooldown()
-  if (id) { load(); submissions.load() }
-  if (id && !manager) tickets.load()
+  if (id) { load(); submissions.load(); tickets.load() }
 }, { immediate: true })
 onScopeDispose(() => { sequence += 1; clearCooldown() })
 
-async function inspect(id) {
+async function inspect(id, event) {
   detail.reset()
+  detailTrigger = event?.currentTarget ?? detailTrigger
   detailId.value = id
   await detail.load(id)
+  await nextTick()
+  if (detailId.value === id) {
+    detailHeading.value?.focus({ preventScroll: true })
+    detailHeading.value?.scrollIntoView({ block: 'start' })
+  }
+}
+
+async function closeDetails() {
+  const trigger = detailTrigger
+  detailTrigger = null
+  detailId.value = ''
+  detail.reset()
+  await nextTick()
+  trigger?.focus()
 }
 
 async function observeJob(id, version) {
@@ -205,24 +224,17 @@ function resume() {
       <li v-for="run in data.runs" :key="run.id">
         <strong>{{ run.kind === 'public' ? '公开测试' : '提交验收' }} · {{ testStates[run.status] ?? run.status }}</strong>
         <p>通过 {{ run.passed }} / {{ run.total }} · {{ dateLabel(run.started_at) }}</p>
-        <button type="button" class="secondary" @click="inspect(run.id)">查看测试详情</button>
+        <button type="button" class="secondary" :aria-expanded="detailId === run.id" @click="inspect(run.id, $event)">查看测试详情</button>
       </li>
     </ul>
-    <section v-if="detailId" class="ticket-detail">
-      <h2>测试详情</h2>
+    <section v-if="detailId" class="ticket-detail test-details" aria-labelledby="test-details-title">
+      <div class="panel-heading">
+        <h2 id="test-details-title" ref="detailHeading" tabindex="-1">测试详情</h2>
+        <button type="button" class="secondary" @click="closeDetails">关闭详情</button>
+      </div>
       <LoadFeedback :loading="detail.loading.value" :error="detail.error.value" @retry="inspect(detailId)" />
-      <template v-if="detail.data.value?.run">
-        <p>{{ testStates[detail.data.value.run.status] ?? detail.data.value.run.status }} · 通过 {{ detail.data.value.run.passed }} / {{ detail.data.value.run.total }}</p>
-        <p v-if="detail.data.value.run.error_kind">错误分类 {{ detail.data.value.run.error_kind }}</p>
-        <ul v-if="detail.data.value.run.results?.length" class="business-list">
-          <li v-for="(result, index) in detail.data.value.run.results" :key="result.id ?? index">
-            <strong>{{ result.hidden && !manager ? '验收用例 ' + (index + 1) : result.case_name }}</strong>
-            <p>{{ testStates[result.status] ?? result.status }}</p>
-            <p v-if="result.message && (manager || !result.hidden)">{{ result.message }}</p>
-          </li>
-        </ul>
-        <pre v-if="manager && detail.data.value.run.output_excerpt" class="test-output">{{ detail.data.value.run.output_excerpt }}</pre>
-      </template>
+      <TestRunDetails v-if="detail.data.value?.run" :key="detailId" :run="detail.data.value.run" :manager="manager"
+        :status-label="testStateLabel" :tickets="tickets.data.value?.tickets" :submissions="submissions.data.value?.submissions" />
     </section>
   </section>
   <section v-if="sessionId" class="work-panel ticket-detail" aria-labelledby="submissions-title">
@@ -237,9 +249,15 @@ function resume() {
         <strong>{{ entry.summary }}</strong>
         <p>{{ dateLabel(entry.created_at) }} · {{ submissionStatus(entry) }} · 第 {{ entry.attempt }} 次提交</p>
         <p>工作区版本 {{ entry.workspace_version }}</p>
-        <button v-if="entry.test_run_id" type="button" class="secondary" @click="inspect(entry.test_run_id)">查看关联测试</button>
+        <button v-if="entry.test_run_id" type="button" class="secondary" :aria-expanded="detailId === entry.test_run_id" @click="inspect(entry.test_run_id, $event)">查看关联测试</button>
       </li>
     </ul>
     <RouterLink :to="{ path: manager ? '/skills' : '/growth', query: { session: sessionId } }">查看同会话能力报告</RouterLink>
   </section>
 </template>
+
+<style scoped>
+.test-details { padding: 1rem; border: 1px solid var(--divider); border-radius: 12px; }
+.test-details > .panel-heading { margin-bottom: .65rem; }
+.test-details h2 { scroll-margin-top: 4.5rem; margin-bottom: 0; }
+</style>
