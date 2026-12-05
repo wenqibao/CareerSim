@@ -7,7 +7,7 @@ import { useRequest } from './useRequest.js'
 import { dateLabel, stateLabel } from './businessLabels.js'
 import LoadFeedback from './LoadFeedback.vue'
 import SessionPicker from './SessionPicker.vue'
-import TestRunDetails from './TestRunDetails.vue'
+import TestDetailPanel from './TestDetailPanel.vue'
 
 const { auth, portal } = usePortal()
 const manager = portal.role === 'manager'
@@ -25,10 +25,7 @@ function submissionStatus(entry) {
   return stateLabel(entry.status)
 }
 const tickets = useRequest(() => auth.api('GET', sessionPath('/tickets')))
-const detail = useRequest(id => auth.api('GET', '/test-runs/' + encodeURIComponent(id)))
-const detailId = ref('')
-const detailHeading = ref(null)
-let detailTrigger = null
+const activePanelId = ref('')
 const starting = ref(false)
 const polling = ref(false)
 const coolingDown = ref(false)
@@ -69,11 +66,9 @@ function startCooldown() {
 watch(sessionId, id => {
   sequence += 1
   reset()
-  detail.reset()
   submissions.reset()
   tickets.reset()
-  detailId.value = ''
-  detailTrigger = null
+  activePanelId.value = ''
   jobId.value = ''
   jobState.value = ''
   jobKind.value = ''
@@ -87,25 +82,26 @@ watch(sessionId, id => {
 }, { immediate: true })
 onScopeDispose(() => { sequence += 1; clearCooldown() })
 
-async function inspect(id, event) {
-  detail.reset()
-  detailTrigger = event?.currentTarget ?? detailTrigger
-  detailId.value = id
-  await detail.load(id)
-  await nextTick()
-  if (detailId.value === id) {
-    detailHeading.value?.focus({ preventScroll: true })
-    detailHeading.value?.scrollIntoView({ block: 'start' })
-  }
+function toggleDetails(panelId) {
+  if (activePanelId.value === panelId) return closeDetails()
+  activePanelId.value = panelId
 }
 
-async function closeDetails() {
-  const trigger = detailTrigger
-  detailTrigger = null
-  detailId.value = ''
-  detail.reset()
-  await nextTick()
+function closeDetails() {
+  const trigger = document.getElementById(`${activePanelId.value}-toggle`)
+  activePanelId.value = ''
   trigger?.focus()
+}
+
+async function revealCompletedRun(id) {
+  if (!runsById.value.has(id)) return
+  const panelId = `test-detail-${id}`
+  activePanelId.value = panelId
+  await nextTick()
+  if (activePanelId.value !== panelId) return
+  const heading = document.getElementById(`${panelId}-title`)
+  heading?.focus({ preventScroll: true })
+  heading?.scrollIntoView({ block: 'nearest' })
 }
 
 async function observeJob(id, version) {
@@ -120,7 +116,7 @@ async function observeJob(id, version) {
         const refreshes = [load()]
         if (jobKind.value === 'submission') refreshes.push(submissions.load(), tickets.load())
         await Promise.all(refreshes)
-        if (version === sequence && job.result?.run_id) await inspect(job.result.run_id)
+        if (version === sequence && job.result?.run_id) await revealCompletedRun(job.result.run_id)
         return
       }
       await new Promise(resolve => setTimeout(resolve, 750))
@@ -224,18 +220,17 @@ function resume() {
       <li v-for="run in data.runs" :key="run.id">
         <strong>{{ run.kind === 'public' ? '公开测试' : '提交验收' }} · {{ testStates[run.status] ?? run.status }}</strong>
         <p>通过 {{ run.passed }} / {{ run.total }} · {{ dateLabel(run.started_at) }}</p>
-        <button type="button" class="secondary" :aria-expanded="detailId === run.id" @click="inspect(run.id, $event)">查看测试详情</button>
+        <button :id="`test-detail-${run.id}-toggle`" type="button" class="secondary"
+          :aria-expanded="activePanelId === `test-detail-${run.id}`"
+          :aria-controls="activePanelId === `test-detail-${run.id}` ? activePanelId : undefined"
+          @click="toggleDetails(`test-detail-${run.id}`)">
+          {{ activePanelId === `test-detail-${run.id}` ? '收起测试详情' : '查看测试详情' }}
+        </button>
+        <TestDetailPanel v-if="activePanelId === `test-detail-${run.id}`" :id="activePanelId" :run-id="run.id"
+          :manager="manager" :status-label="testStateLabel" :tickets="tickets.data.value?.tickets"
+          :submissions="submissions.data.value?.submissions" @close="closeDetails" />
       </li>
     </ul>
-    <section v-if="detailId" class="ticket-detail test-details" aria-labelledby="test-details-title">
-      <div class="panel-heading">
-        <h2 id="test-details-title" ref="detailHeading" tabindex="-1">测试详情</h2>
-        <button type="button" class="secondary" @click="closeDetails">关闭详情</button>
-      </div>
-      <LoadFeedback :loading="detail.loading.value" :error="detail.error.value" @retry="inspect(detailId)" />
-      <TestRunDetails v-if="detail.data.value?.run" :key="detailId" :run="detail.data.value.run" :manager="manager"
-        :status-label="testStateLabel" :tickets="tickets.data.value?.tickets" :submissions="submissions.data.value?.submissions" />
-    </section>
   </section>
   <section v-if="sessionId" class="work-panel ticket-detail" aria-labelledby="submissions-title">
     <div class="panel-heading">
@@ -249,15 +244,18 @@ function resume() {
         <strong>{{ entry.summary }}</strong>
         <p>{{ dateLabel(entry.created_at) }} · {{ submissionStatus(entry) }} · 第 {{ entry.attempt }} 次提交</p>
         <p>工作区版本 {{ entry.workspace_version }}</p>
-        <button v-if="entry.test_run_id" type="button" class="secondary" :aria-expanded="detailId === entry.test_run_id" @click="inspect(entry.test_run_id, $event)">查看关联测试</button>
+        <button v-if="entry.test_run_id" :id="`submission-test-detail-${entry.id}-toggle`" type="button" class="secondary"
+          :aria-expanded="activePanelId === `submission-test-detail-${entry.id}`"
+          :aria-controls="activePanelId === `submission-test-detail-${entry.id}` ? activePanelId : undefined"
+          @click="toggleDetails(`submission-test-detail-${entry.id}`)">
+          {{ activePanelId === `submission-test-detail-${entry.id}` ? '收起关联测试' : '查看关联测试' }}
+        </button>
+        <TestDetailPanel v-if="entry.test_run_id && activePanelId === `submission-test-detail-${entry.id}`"
+          :id="activePanelId" :key="entry.test_run_id" :run-id="entry.test_run_id"
+          :manager="manager" :status-label="testStateLabel" :tickets="tickets.data.value?.tickets"
+          :submissions="submissions.data.value.submissions" @close="closeDetails" />
       </li>
     </ul>
     <RouterLink :to="{ path: manager ? '/skills' : '/growth', query: { session: sessionId } }">查看同会话能力报告</RouterLink>
   </section>
 </template>
-
-<style scoped>
-.test-details { padding: 1rem; border: 1px solid var(--divider); border-radius: 12px; }
-.test-details > .panel-heading { margin-bottom: .65rem; }
-.test-details h2 { scroll-margin-top: 4.5rem; margin-bottom: 0; }
-</style>
