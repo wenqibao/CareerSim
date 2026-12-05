@@ -522,13 +522,13 @@ await api('POST', `/sessions/${training.id}/start`, { token: studentToken, body:
 await idle('用于复验删除的训练启动');
 const originalTickets = (await ticketsOf(training.id, studentToken)).length;
 const removed = await api('DELETE', `/sessions/${training.id}`, { token: studentToken });
-const [after, managerAfter, managerTickets] = await Promise.all([
+const [after, managerAfter, removedTicketList] = await Promise.all([
   api('GET', '/sessions', { token: studentToken }), api('GET', '/manager/sessions', { token: managerToken }),
   api('GET', `/manager/tickets?session_id=${training.id}`, { token: managerToken }),
 ]);
 check('自建训练删除后双端列表、工单和详情同步隐藏', training.can_delete && originalTickets > 0 && removed.data?.deleted
   && !after.data.sessions.some(s => s.id === training.id) && !managerAfter.data.sessions.some(s => s.id === training.id)
-  && managerTickets.data?.tickets?.length === 0 && (await api('GET', `/sessions/${training.id}`, { token: studentToken })).status === 404);
+  && removedTicketList.data?.tickets?.length === 0 && (await api('GET', `/sessions/${training.id}`, { token: studentToken })).status === 404);
 const recreated = await api('POST', '/sessions', { token: studentToken, body: { project_id: inventory.id, mode: 'training' } });
 check('已删除的训练可以重新创建而考核原记录保留', recreated.status === 201 && recreated.data.session.id !== training.id
   && after.data.sessions.some(s => s.id === assessment.id));
