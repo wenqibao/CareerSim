@@ -17,8 +17,9 @@ const { data, loading, error, load } = useRequest(() => portal.role === 'manager
 const detail = useRequest(id => auth.api('GET', '/agent-runs/' + encodeURIComponent(id)))
 const selected = ref('')
 const detailHeading = ref(null)
+const modeFilter = ref('')
 const visibleRuns = computed(() => (data.value?.runs ?? []).filter(run =>
-  !props.eventType || run.trigger_type === props.eventType,
+  (!props.eventType || run.trigger_type === props.eventType) && (!modeFilter.value || run.mode === modeFilter.value),
 ))
 const runDetail = computed(() => detail.data.value?.run)
 const sharedMessages = computed(() => (runDetail.value?.messages ?? []).filter(message => message.visibility === 'shared'))
@@ -67,9 +68,17 @@ defineExpose({ reload: load })
       <button class="secondary" type="button" :disabled="loading" @click="load">刷新运行记录</button>
     </div>
     <LoadFeedback :loading="loading" :error="error" @retry="load" />
+    <div v-if="data?.runs.length" class="inline-fields run-mode-filter">
+      <label for="agent-run-mode">运行模式</label>
+      <select id="agent-run-mode" v-model="modeFilter">
+        <option value="">全部模式</option>
+        <option value="model">大模型模式</option>
+        <option value="rule">规则模式</option>
+      </select>
+    </div>
     <p v-if="eventType" class="badge">触发事件 {{ eventLabel(eventType) }}</p>
     <p v-if="data && !visibleRuns.length" role="status">
-      {{ eventType ? '该事件类型暂无 Agent 运行记录。' : '此会话暂无 Agent 运行记录。' }}
+      {{ eventType || modeFilter ? '当前筛选条件下暂无 Agent 运行记录。' : '此会话暂无 Agent 运行记录。' }}
     </p>
     <ul v-else-if="data" class="business-list">
       <li v-for="run in visibleRuns" :key="run.id">
@@ -114,4 +123,5 @@ defineExpose({ reload: load })
 .trace-detail { padding: 1rem; border: 1px solid var(--divider); border-radius: 12px; background: var(--sidebar); }
 .trace-detail h3 { scroll-margin-top: 5rem; }
 .trace-list { margin-top: .65rem; }
+.run-mode-filter { margin-bottom: .65rem; }
 </style>

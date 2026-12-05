@@ -25,6 +25,17 @@ function submissionStatus(entry) {
   return stateLabel(entry.status)
 }
 const tickets = useRequest(() => auth.api('GET', sessionPath('/tickets')))
+const testRecords = computed(() => {
+  const entries = submissions.data.value?.submissions ?? []
+  const submissionsById = new Map(entries.map(entry => [entry.id, entry]))
+  const submissionsByRun = new Map(entries.filter(entry => entry.test_run_id).map(entry => [entry.test_run_id, entry]))
+  const ticketsById = new Map((tickets.data.value?.tickets ?? []).map(ticket => [ticket.id, ticket]))
+  return (data.value?.runs ?? []).map(run => {
+    const submission = submissionsById.get(run.submission_id) ?? submissionsByRun.get(run.id)
+    const relatedTicketId = run.ticket_id ?? submission?.ticket_id
+    return { run, panelId: `test-detail-${run.id}`, relatedTicketId, ticket: ticketsById.get(relatedTicketId) }
+  })
+})
 const activePanelId = ref('')
 const starting = ref(false)
 const polling = ref(false)
@@ -63,6 +74,10 @@ function startCooldown() {
   cooldownTimer = setTimeout(clearCooldown, 2000)
 }
 
+function refreshRecords() {
+  return Promise.all([load(), submissions.load(), tickets.load()])
+}
+
 watch(sessionId, id => {
   sequence += 1
   reset()
@@ -78,13 +93,13 @@ watch(sessionId, id => {
   ticketId.value = typeof route.query.ticket === 'string' ? route.query.ticket : ''
   summary.value = ''
   clearCooldown()
-  if (id) { load(); submissions.load(); tickets.load() }
+  if (id) refreshRecords()
 }, { immediate: true })
 onScopeDispose(() => { sequence += 1; clearCooldown() })
 
 function toggleDetails(panelId) {
   if (activePanelId.value === panelId) return closeDetails()
-  activePanelId.value = panelId
+  return showDetails(panelId)
 }
 
 function closeDetails() {
@@ -93,9 +108,7 @@ function closeDetails() {
   trigger?.focus()
 }
 
-async function revealCompletedRun(id) {
-  if (!runsById.value.has(id)) return
-  const panelId = `test-detail-${id}`
+async function showDetails(panelId) {
   activePanelId.value = panelId
   await nextTick()
   if (activePanelId.value !== panelId) return
@@ -116,7 +129,8 @@ async function observeJob(id, version) {
         const refreshes = [load()]
         if (jobKind.value === 'submission') refreshes.push(submissions.load(), tickets.load())
         await Promise.all(refreshes)
-        if (version === sequence && job.result?.run_id) await revealCompletedRun(job.result.run_id)
+        const runId = job.result?.run_id
+        if (version === sequence && runsById.value.has(runId)) await showDetails(`test-detail-${runId}`)
         return
       }
       await new Promise(resolve => setTimeout(resolve, 750))
@@ -203,30 +217,37 @@ function resume() {
     </form>
     <RouterLink :to="{ path: '/tickets', query: { session: sessionId } }">查看工单和返工进度</RouterLink>
   </section>
-  <section v-if="sessionId" class="work-panel">
+  <section v-if="sessionId" class="work-panel" aria-labelledby="quality-records-title">
     <div class="panel-heading">
-      <h2>会话测试记录</h2>
+      <h2 id="quality-records-title">会话测试记录</h2>
       <div class="action-row">
         <button v-if="!manager" class="secondary" type="button" :disabled="busy || coolingDown" @click="publicTest">{{ coolingDown && !polling ? '冷却中…' : '运行公开测试' }}</button>
-        <button class="secondary" type="button" :disabled="loading" @click="load">刷新记录</button>
+        <button class="secondary" type="button" :disabled="loading" @click="refreshRecords">刷新记录</button>
       </div>
     </div>
     <p v-if="starting || jobState" role="status">{{ jobKind === 'submission' ? '提交验收' : '公开测试' }}任务 · {{ starting ? '正在提交' : (testStates[jobState] ?? jobState) }}</p>
     <p v-if="actionError" class="notice error" role="alert">{{ actionError }}</p>
     <button v-if="jobId && !polling && !['succeeded','failed'].includes(jobState)" class="secondary" type="button" @click="resume">继续查询任务</button>
-    <LoadFeedback :loading="loading" :error="error" @retry="load" />
+    <LoadFeedback :loading="loading" :error="error" @retry="refreshRecords" />
     <p v-if="data?.runs.length === 0">暂无测试记录。</p>
     <ul v-else-if="data" class="business-list">
-      <li v-for="run in data.runs" :key="run.id">
+      <li v-for="{ run, panelId, relatedTicketId, ticket } in testRecords" :key="run.id">
         <strong>{{ run.kind === 'public' ? '公开测试' : '提交验收' }} · {{ testStates[run.status] ?? run.status }}</strong>
         <p>通过 {{ run.passed }} / {{ run.total }} · {{ dateLabel(run.started_at) }}</p>
-        <button :id="`test-detail-${run.id}-toggle`" type="button" class="secondary"
-          :aria-expanded="activePanelId === `test-detail-${run.id}`"
-          :aria-controls="activePanelId === `test-detail-${run.id}` ? activePanelId : undefined"
-          @click="toggleDetails(`test-detail-${run.id}`)">
-          {{ activePanelId === `test-detail-${run.id}` ? '收起测试详情' : '查看测试详情' }}
+        <p class="run-ticket">
+          <strong>关联工单</strong>
+          <span v-if="ticket">{{ ticket.code }} · {{ ticket.title }}</span>
+          <span v-else-if="relatedTicketId">{{ tickets.loading.value ? '正在加载工单信息…' : '工单信息暂不可用' }}</span>
+          <span v-else-if="run.kind === 'public'">未关联（会话级公开测试）</span>
+          <span v-else-if="submissions.loading.value">正在查询关联工单…</span>
+          <span v-else-if="submissions.error.value">关联工单暂无法查询</span>
+          <span v-else>未记录关联工单</span>
+        </p>
+        <button :id="`${panelId}-toggle`" type="button" class="secondary" :aria-expanded="activePanelId === panelId"
+          :aria-controls="activePanelId === panelId ? panelId : undefined" @click="toggleDetails(panelId)">
+          {{ activePanelId === panelId ? '收起测试详情' : '查看测试详情' }}
         </button>
-        <TestDetailPanel v-if="activePanelId === `test-detail-${run.id}`" :id="activePanelId" :run-id="run.id"
+        <TestDetailPanel v-if="activePanelId === panelId" :id="panelId" :run-id="run.id"
           :manager="manager" :status-label="testStateLabel" :tickets="tickets.data.value?.tickets"
           :submissions="submissions.data.value?.submissions" @close="closeDetails" />
       </li>
@@ -259,3 +280,7 @@ function resume() {
     <RouterLink :to="{ path: manager ? '/skills' : '/growth', query: { session: sessionId } }">查看同会话能力报告</RouterLink>
   </section>
 </template>
+
+<style scoped>
+.run-ticket { display: flex; flex-wrap: wrap; gap: .25rem .55rem; }
+</style>
