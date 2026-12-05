@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { usePortal } from './portal.js'
 import { useRequest } from './useRequest.js'
-import { stateLabel, dateLabel } from './businessLabels.js'
+import { stateLabel, dateLabel, eventLabel } from './businessLabels.js'
 import LoadFeedback from './LoadFeedback.vue'
 
 const props = defineProps({ sessionId: { type: String, required: true } })
@@ -46,7 +46,7 @@ onMounted(load)
       <li v-for="run in data.runs" :key="run.id">
         <strong>{{ names[run.agent] ?? run.agent }}</strong>
         <p>{{ run.status === 'succeeded' ? '运行已结束' : stateLabel(run.status) }} · {{ modes[run.mode] ?? run.mode }} · {{ dateLabel(run.started_at) }}</p>
-        <p>触发 {{ run.trigger_type }} · 步数 {{ run.steps }}</p>
+        <p>{{ eventLabel(run.trigger_type) }} · {{ run.steps }} 步</p>
         <button class="secondary" type="button" @click="open(run.id)">查看{{ names[run.agent] ?? run.agent }}运行详情</button>
       </li>
     </ul>

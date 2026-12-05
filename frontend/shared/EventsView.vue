@@ -4,7 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { usePortal } from './portal.js'
 import { useTrainingSession } from './useTrainingSession.js'
 import { useRequest } from './useRequest.js'
-import { stateLabel, dateLabel } from './businessLabels.js'
+import { stateLabel, dateLabel, eventLabel } from './businessLabels.js'
 import SessionPicker from './SessionPicker.vue'
 import LoadFeedback from './LoadFeedback.vue'
 import MentorPanel from './MentorPanel.vue'
@@ -47,8 +47,11 @@ watch([eventPanel, eventId], ([panel, id]) => { if (id && panel) panel.focus() }
       <section v-if="eventId && !loading && !error" ref="eventPanel" tabindex="-1" class="notice" aria-labelledby="selected-event-title">
         <h3 id="selected-event-title">来源事件</h3>
         <template v-if="activeEvent">
-          <p><strong>{{ activeEvent.type }}</strong> · {{ stateLabel(activeEvent.status) }} · {{ dateLabel(activeEvent.created_at) }}</p>
-          <p>事件编号 {{ activeEvent.id }}</p>
+          <p><strong>{{ eventLabel(activeEvent.type) }}</strong> · {{ stateLabel(activeEvent.status) }} · {{ dateLabel(activeEvent.created_at) }}</p>
+          <details v-if="portal.role === 'manager'">
+            <summary>审计详情</summary>
+            <p>{{ activeEvent.type }} · {{ activeEvent.id }}</p>
+          </details>
           <RouterLink v-if="activeEvent.parent_event_id" :to="{ path: '/agents', query: { session: sessionId, event: activeEvent.parent_event_id } }">查看上游事件</RouterLink>
         </template>
         <p v-else>当前会话的时间线中找不到该事件。</p>
@@ -62,14 +65,14 @@ watch([eventPanel, eventId], ([panel, id]) => { if (id && panel) panel.focus() }
         <label for="event-type">事件类型</label>
         <select id="event-type" v-model="eventFilter">
           <option value="">全部事件</option>
-          <option v-for="type in eventTypes" :key="type" :value="type">{{ type }}</option>
+          <option v-for="type in eventTypes" :key="type" :value="type">{{ eventLabel(type) }}</option>
         </select>
       </div>
       <ol v-if="visibleEvents.length" class="business-list event-list">
         <li v-for="event in visibleEvents" :key="event.id">
-          <strong>{{ event.type }}</strong>
+          <strong>{{ eventLabel(event.type) }}</strong>
           <p>{{ stateLabel(event.status) }} · {{ dateLabel(event.created_at) }} · 尝试 {{ event.attempts }} 次</p>
-          <p v-if="event.status === 'failed' && event.error" class="notice error">{{ event.error }}</p>
+          <p v-if="event.status === 'failed'" class="notice error">{{ portal.role === 'manager' ? event.error || '处理失败' : '处理未完成，请稍后刷新。' }}</p>
         </li>
       </ol>
     </template>

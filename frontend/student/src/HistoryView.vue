@@ -3,7 +3,7 @@ import { onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { usePortal } from '../../shared/portal.js'
 import { useRequest } from '../../shared/useRequest.js'
-import { stateLabel, dateLabel } from '../../shared/businessLabels.js'
+import { stateLabel, dateLabel, trainingModeLabel } from '../../shared/businessLabels.js'
 import LoadFeedback from '../../shared/LoadFeedback.vue'
 
 const { auth } = usePortal()
@@ -25,10 +25,10 @@ onMounted(load)
       <ul v-else class="business-list">
         <li v-for="session in data.sessions" :key="session.id">
           <div class="row-heading">
-            <strong>{{ data.projects.find(project => project.id === session.project_id)?.name ?? session.project_id }}</strong>
+            <strong>{{ session.project_name ?? data.projects.find(project => project.id === session.project_id)?.name ?? '实训项目' }}</strong>
             <span class="badge">{{ stateLabel(session.status) }}</span>
           </div>
-          <p>{{ dateLabel(session.created_at) }}</p>
+          <p>{{ trainingModeLabel(session.mode) }} · {{ dateLabel(session.created_at) }}</p>
           <div class="action-row">
             <RouterLink :to="{ path: '/tickets', query: { session: session.id } }" class="action-link">查看工单</RouterLink>
             <RouterLink :to="{ path: '/growth', query: { session: session.id } }" class="action-link">查看能力报告</RouterLink>
@@ -43,7 +43,6 @@ onMounted(load)
         <div><dt>账号</dt><dd>{{ data.account.student.username }}</dd></div>
         <div><dt>能力画像</dt><dd>{{ data.account.profile ? '已生成' : '待生成' }}</dd></div>
       </dl>
-      <p class="empty-note">当前可查看账号信息。资料编辑接口待接入。</p>
     </section>
   </div>
 </template>

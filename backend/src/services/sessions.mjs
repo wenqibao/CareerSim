@@ -6,7 +6,7 @@ import { config } from '../config.mjs';
 import { newId, nowIso } from '../core/util.mjs';
 import { err } from '../core/errors.mjs';
 import { emitEvent, listEvents } from '../core/events.mjs';
-import { getProject } from './projects.mjs';
+import { getProject, getTemplates } from './projects.mjs';
 
 const LANG_BY_EXT = {
   '.js': 'javascript',
@@ -24,6 +24,7 @@ export function mapSession(row) {
   return {
     id: row.id,
     project_id: row.project_id,
+    ...(row.project_name ? { project_name: row.project_name } : {}),
     student_id: row.student_id,
     manager_id: row.manager_id,
     mode: row.mode,
@@ -52,7 +53,9 @@ export function requireSession(id, user) {
 
 export function listSessionsForStudent(studentId) {
   return all(
-    'SELECT * FROM training_sessions WHERE student_id = ? ORDER BY created_at DESC',
+    `SELECT s.*, p.name AS project_name
+       FROM training_sessions s JOIN projects p ON p.id = s.project_id
+      WHERE s.student_id = ? ORDER BY s.created_at DESC, s.id DESC`,
     studentId,
   ).map(mapSession);
 }
@@ -60,7 +63,9 @@ export function listSessionsForStudent(studentId) {
 export function createSession({ projectId, studentId, mode = 'training', managerId = null }) {
   const project = getProject(projectId);
   if (!project) throw err.notFound('项目不存在');
-  const student = get("SELECT * FROM users WHERE id = ? AND role = 'student'", studentId);
+  if (project.status !== 'active') throw err.conflict('该项目当前不接受新的实训');
+  if (!['training', 'assessment'].includes(mode)) throw err.invalid('实训模式无效，请选择训练或考核');
+  const student = get("SELECT id FROM users WHERE id = ? AND role = 'student' AND status = 'active'", studentId);
   if (!student) throw err.notFound('学员不存在');
   const id = newId('ses');
   const createdAt = nowIso();
@@ -122,24 +127,26 @@ export function seedWorkspace(sessionRow) {
 }
 
 export function startSession(sessionRow, actor) {
-  if (sessionRow.status !== 'created') {
-    throw err.conflict('会话已启动，不能重复启动', 'SESSION_ALREADY_STARTED', { status: sessionRow.status });
-  }
-  const seeded = count('SELECT COUNT(*) AS c FROM project_files WHERE session_id = ?', sessionRow.id);
-  if (seeded === 0) seedWorkspace(sessionRow);
-  run(
-    "UPDATE training_sessions SET status = 'running', phase = 'development', started_at = ? WHERE id = ?",
-    nowIso(),
-    sessionRow.id,
-  );
-  emitEvent({
-    type: 'SESSION_STARTED',
-    sessionId: sessionRow.id,
-    payload: { student_id: sessionRow.student_id, actor_id: actor.id },
-    dedupeKey: `SESSION_STARTED:${sessionRow.id}`,
+  return tx(() => {
+    const update = run(
+      "UPDATE training_sessions SET status = 'running', phase = 'development', started_at = ? WHERE id = ? AND status = 'created'",
+      nowIso(),
+      sessionRow.id,
+    );
+    if (!update.changes) {
+      throw err.conflict('实训已启动，请返回当前实训继续', 'SESSION_ALREADY_STARTED', { status: getSession(sessionRow.id)?.status });
+    }
+    const seeded = count('SELECT COUNT(*) AS c FROM project_files WHERE session_id = ?', sessionRow.id);
+    if (!seeded) seedWorkspace(sessionRow);
+    emitEvent({
+      type: 'SESSION_STARTED',
+      sessionId: sessionRow.id,
+      payload: { student_id: sessionRow.student_id, actor_id: actor.id },
+      dedupeKey: `SESSION_STARTED:${sessionRow.id}`,
+    });
+    recordAction(sessionRow.id, actor.id, 'SESSION_STARTED', 'session', sessionRow.id, {});
+    return getSession(sessionRow.id);
   });
-  recordAction(sessionRow.id, actor.id, 'SESSION_STARTED', 'session', sessionRow.id, {});
-  return getSession(sessionRow.id);
 }
 
 export function recordAction(sessionId, actorId, action, targetType = '', targetId = '', detail = {}) {
@@ -166,10 +173,14 @@ export function listActions(sessionId, limit = 100) {
 }
 
 export function sessionProgress(sessionId) {
-  const tickets = all('SELECT status, type FROM tickets WHERE session_id = ?', sessionId);
+  const tickets = all('SELECT code, status, type FROM tickets WHERE session_id = ?', sessionId);
   const byStatus = {};
   for (const t of tickets) byStatus[t.status] = (byStatus[t.status] ?? 0) + 1;
-  const required = tickets.filter((t) => t.type !== 'delivery').length;
+  const projectId = getSession(sessionId)?.project_id;
+  const templates = projectId ? getTemplates(projectId) : [];
+  const requiredCodes = new Set(templates.filter(t => t.type !== 'delivery').map(t => t.code));
+  for (const ticket of tickets) if (ticket.type !== 'delivery') requiredCodes.add(ticket.code);
+  const required = requiredCodes.size;
   const doneRequired = tickets.filter((t) => t.type !== 'delivery' && (t.status === 'done' || t.status === 'archived')).length;
   const runs = get(
     `SELECT COUNT(*) AS total,

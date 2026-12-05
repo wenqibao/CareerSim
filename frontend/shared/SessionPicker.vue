@@ -3,6 +3,7 @@ import { computed, onMounted, watch } from 'vue'
 import { usePortal } from './portal.js'
 import { useRequest } from './useRequest.js'
 import { useTrainingSession } from './useTrainingSession.js'
+import { trainingSessionLabel } from './businessLabels.js'
 import LoadFeedback from './LoadFeedback.vue'
 import WorkspaceIcon from './WorkspaceIcon.vue'
 
@@ -13,10 +14,9 @@ const { sessionId, chooseSession } = useTrainingSession()
 const manager = portal.role === 'manager'
 const { data, loading, error, load } = useRequest(async () => {
   if (manager) return auth.api('GET', '/manager/sessions')
-  const [sessions, catalog] = await Promise.all([
-    auth.api('GET', '/sessions'),
-    auth.api('GET', '/projects').catch(() => null),
-  ])
+  const sessions = await auth.api('GET', '/sessions')
+  if (sessions.sessions.every(session => session.project_name)) return sessions
+  const catalog = await auth.api('GET', '/projects').catch(() => null)
   const names = new Map((catalog?.projects ?? []).map(project => [project.id, project.name]))
   return { sessions: sessions.sessions.map(session => ({
     ...session,
@@ -41,9 +41,9 @@ onMounted(load)
     <label for="training-session">实训会话</label>
     <select id="training-session" :value="sessionId" :disabled="loading" @change="chooseSession($event.target.value)">
       <option value="">选择会话</option>
-      <option v-if="sessionId && !choices.some(item => item.id === sessionId)" :value="sessionId">{{ sessionId }}</option>
+      <option v-if="sessionId && !choices.some(item => item.id === sessionId)" :value="sessionId" disabled>当前实训不可用</option>
       <option v-for="item in choices" :key="item.id" :value="item.id">
-        {{ [item.student_name, item.project_name, item.id].filter(Boolean).join(' · ') }}
+        {{ trainingSessionLabel(item, manager) }}
       </option>
     </select>
     <LoadFeedback :loading="loading" :error="error" @retry="load" />

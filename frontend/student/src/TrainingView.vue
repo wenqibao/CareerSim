@@ -3,8 +3,9 @@ import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { usePortal } from '../../shared/portal.js'
 import { useRequest } from '../../shared/useRequest.js'
-import { dateLabel, stateLabel } from '../../shared/businessLabels.js'
+import { dateLabel, projectDomainLabel, stateLabel, trainingModeLabel } from '../../shared/businessLabels.js'
 import LoadFeedback from '../../shared/LoadFeedback.vue'
+import WorkspaceIcon from '../../shared/WorkspaceIcon.vue'
 
 const { auth } = usePortal()
 const { data, loading, error, load } = useRequest(async () => {
@@ -52,22 +53,29 @@ onMounted(load)
   <LoadFeedback :loading="loading" :error="error" @retry="load" />
   <p v-if="actionError" class="notice error" role="alert">{{ actionError }}</p>
   <p v-else-if="feedback" class="notice" role="status">{{ feedback }}</p>
-  <div v-if="data" class="business-grid">
-    <section class="work-panel" aria-labelledby="projects-title">
-      <div class="panel-heading">
+  <div v-if="data" class="training-directory">
+    <section aria-labelledby="projects-title">
+      <div class="panel-heading directory-heading">
         <h2 id="projects-title">可用项目</h2>
         <div class="inline-fields"><label for="training-mode">实训模式</label>
           <select id="training-mode" v-model="mode"><option value="training">训练</option><option value="assessment">考核</option></select>
         </div>
       </div>
       <p v-if="data.projects.length === 0" class="empty-note">暂无可用项目。</p>
-      <ul v-else class="business-list">
-        <li v-for="project in data.projects" :key="project.id">
-          <div class="row-heading"><strong>{{ project.name }}</strong><span v-if="project.template_count != null" class="badge">{{ project.template_count }} 项任务</span></div>
+      <ul v-else class="catalog-grid">
+        <li v-for="project in data.projects" :key="project.id" class="work-panel catalog-card">
+          <div class="row-heading">
+            <span class="icon-tile"><WorkspaceIcon name="folder" /></span>
+            <span class="badge">{{ projectDomainLabel(project.domain) }}</span>
+          </div>
+          <h3>{{ project.name }}</h3>
           <p>{{ project.description }}</p>
-          <button type="button" class="primary" :disabled="Boolean(action)" @click="create(project)">
-            {{ action === project.id ? '正在创建…' : '创建实训' }}
-          </button>
+          <div class="catalog-card-footer">
+            <span v-if="project.template_count != null">{{ project.template_count }} 项任务</span>
+            <button type="button" class="primary" :aria-label="'创建实训：' + project.name" :disabled="Boolean(action)" @click="create(project)">
+              {{ action === project.id ? '正在创建…' : '创建实训' }}
+            </button>
+          </div>
         </li>
       </ul>
     </section>
@@ -77,10 +85,10 @@ onMounted(load)
       <ul v-else class="business-list">
         <li v-for="session in data.sessions" :key="session.id">
           <div class="row-heading">
-            <strong>{{ data.projects.find(project => project.id === session.project_id)?.name ?? session.project_id }}</strong>
+            <strong>{{ session.project_name ?? data.projects.find(project => project.id === session.project_id)?.name ?? '实训项目' }}</strong>
             <span class="badge">{{ stateLabel(session.status) }}</span>
           </div>
-          <p>{{ session.id }} · {{ dateLabel(session.created_at) }}</p>
+          <p>{{ trainingModeLabel(session.mode) }} · {{ dateLabel(session.created_at) }}</p>
           <button v-if="session.status === 'created'" type="button" class="secondary" :disabled="Boolean(action)" @click="start(session)">
             {{ action === session.id ? '正在启动…' : '开始实训' }}
           </button>

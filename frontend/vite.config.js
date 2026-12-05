@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     envDir,
+    cacheDir: fileURLToPath(new URL(`./node_modules/.vite-${mode}`, import.meta.url)),
     plugins: [vue()],
     server: { port, strictPort: true },
     preview: { port, strictPort: true },

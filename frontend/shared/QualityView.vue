@@ -198,7 +198,6 @@ function resume() {
       <li v-for="run in data.runs" :key="run.id">
         <strong>{{ run.kind === 'public' ? '公开测试' : '提交验收' }} · {{ testStates[run.status] ?? run.status }}</strong>
         <p>通过 {{ run.passed }} / {{ run.total }} · {{ dateLabel(run.started_at) }}</p>
-        <p v-if="run.submission_id">提交 {{ run.submission_id }}</p>
         <button type="button" class="secondary" @click="inspect(run.id)">查看测试详情</button>
       </li>
     </ul>
@@ -210,7 +209,7 @@ function resume() {
         <p v-if="detail.data.value.run.error_kind">错误分类 {{ detail.data.value.run.error_kind }}</p>
         <ul v-if="detail.data.value.run.results?.length" class="business-list">
           <li v-for="(result, index) in detail.data.value.run.results" :key="result.id ?? index">
-            <strong>{{ result.case_name }}</strong>
+            <strong>{{ result.hidden && !manager ? '验收用例 ' + (index + 1) : result.case_name }}</strong>
             <p>{{ testStates[result.status] ?? result.status }}</p>
             <p v-if="result.message && (manager || !result.hidden)">{{ result.message }}</p>
           </li>
@@ -229,7 +228,7 @@ function resume() {
     <ul v-else-if="submissions.data.value" class="business-list">
       <li v-for="entry in submissions.data.value.submissions" :key="entry.id">
         <strong>{{ entry.summary }}</strong>
-        <p>{{ entry.id }} · {{ dateLabel(entry.created_at) }} · {{ stateLabel(entry.status) }} · 第 {{ entry.attempt }} 次提交</p>
+        <p>{{ dateLabel(entry.created_at) }} · {{ stateLabel(entry.status) }} · 第 {{ entry.attempt }} 次提交</p>
         <p>工作区版本 {{ entry.workspace_version }}</p>
         <button v-if="entry.test_run_id" type="button" class="secondary" @click="inspect(entry.test_run_id)">查看关联测试</button>
       </li>

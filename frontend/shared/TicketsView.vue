@@ -34,6 +34,7 @@ const columns = computed(() => groups.map(group => ({
   tickets: (data.value?.tickets ?? []).filter(ticket => !group.states.length || group.states.includes(ticket.status)),
 })))
 const visibleTickets = computed(() => columns.value.find(group => group.key === category.value)?.tickets ?? [])
+const parentTicket = computed(() => data.value?.tickets.find(ticket => ticket.id === detail.data.value?.ticket?.parent_ticket_id))
 
 watch(sessionId, id => {
   reset()
@@ -116,8 +117,15 @@ async function claim(ticket) {
         <ul v-if="detail.data.value.ticket.acceptance_criteria?.length">
           <li v-for="(criterion, index) in detail.data.value.ticket.acceptance_criteria" :key="index">{{ criterion }}</li>
         </ul>
-        <p v-if="detail.data.value.ticket.parent_ticket_id">父工单 {{ detail.data.value.ticket.parent_ticket_id }}</p>
-        <p v-if="detail.data.value.ticket.requirement_id">关联需求 {{ detail.data.value.ticket.requirement_id }}</p>
+        <div v-if="parentTicket" class="action-row">
+          <span>父工单</span>
+          <button class="secondary" type="button" @click="open(parentTicket.id)">{{ parentTicket.code }} · {{ parentTicket.title }}</button>
+        </div>
+        <p v-if="detail.data.value.ticket.requirement_id">关联需求 {{ detail.data.value.ticket.code }} · {{ detail.data.value.ticket.title }}</p>
+        <details v-if="manager && detail.data.value.ticket.requirement_id">
+          <summary>需求编号</summary>
+          <p>{{ detail.data.value.ticket.requirement_id }}</p>
+        </details>
         <p v-if="detail.data.value.ticket.source_event_id">
           <RouterLink :to="{ path: '/agents', query: { session: sessionId, event: detail.data.value.ticket.source_event_id } }">查看工单来源事件</RouterLink>
         </p>

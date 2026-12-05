@@ -12,14 +12,14 @@ import { registerAllHandlers } from './agents/handlers.mjs';
 import { startDispatcher } from './core/events.mjs';
 import { seedIfEmpty } from './seed.mjs';
 import { newId } from './core/util.mjs';
+import { resolveMode } from './testing/isolation.mjs';
 
 const MAX_BODY_BYTES = 1_000_000;
-const CORS_ORIGINS = (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174')
-  .split(',')
-  .map((s) => s.trim())
-  .filter(Boolean);
-
 export function createApp({ dbPath = config.dbPath, seed = true } = {}) {
+  if (config.production) {
+    if (config.isolation.mode !== 'container') throw new Error('正式环境必须启用容器隔离。');
+    resolveMode(config);
+  }
   ensureDirs();
   openDb(dbPath);
   if (seed) seedIfEmpty();
@@ -32,7 +32,7 @@ export function createApp({ dbPath = config.dbPath, seed = true } = {}) {
 
 function setCors(req, res) {
   const origin = req.headers.origin;
-  if (origin && CORS_ORIGINS.includes(origin)) {
+  if (origin && config.corsOrigins.includes(origin)) {
     res.setHeader('access-control-allow-origin', origin);
     res.setHeader('vary', 'Origin');
     res.setHeader('access-control-allow-credentials', 'true');
@@ -46,15 +46,17 @@ function readBody(req) {
     let size = 0;
     const chunks = [];
     req.on('data', (chunk) => {
+      if (size > MAX_BODY_BYTES) return;
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
+        chunks.length = 0;
         reject(err.invalid('请求体过大（上限 1MB）', 'PAYLOAD_TOO_LARGE'));
-        req.destroy();
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => {
+      if (size > MAX_BODY_BYTES) return;
       const raw = Buffer.concat(chunks).toString('utf8').trim();
       if (!raw) return resolve({});
       try {
@@ -85,9 +87,10 @@ export function startServer({ port = config.port, host = config.host, dbPath = c
       res.end();
       return;
     }
-    const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
-    const pathname = url.pathname;
+    let pathname = '';
     try {
+      const url = new URL(req.url, 'http://localhost');
+      pathname = url.pathname;
       if (!pathname.startsWith(config.apiPrefix)) {
         throw err.notFound(`接口不存在: ${pathname}（前缀应为 ${config.apiPrefix}）`);
       }
@@ -131,8 +134,10 @@ export function startServer({ port = config.port, host = config.host, dbPath = c
       process.stdout.write(`[http] ${requestId} ${req.method} ${pathname} ${res.statusCode} ${ms}ms\n`);
     }
   });
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
     server.listen(port, host, () => {
+      server.off('error', reject);
       const address = server.address();
       resolve({ server, port: address.port, host: address.address });
     });
@@ -141,7 +146,7 @@ export function startServer({ port = config.port, host = config.host, dbPath = c
 
 const isMain = process.argv[1] && process.argv[1].endsWith('server.mjs');
 if (isMain) {
-  startServer()
+  Promise.resolve().then(() => startServer())
     .then(({ port, host }) => {
       process.stdout.write(`CareerSim Agents backend listening on http://${host}:${port}${config.apiPrefix}\n`);
       process.stdout.write(`model_mode=${config.llm.mode} db=${config.dbPath}\n`);

@@ -13,3 +13,44 @@ export function stateLabel(state) {
 export function dateLabel(iso) {
   return iso ? new Date(iso).toLocaleString('zh-CN', { hour12: false }) : '—'
 }
+
+const projectDomains = {
+  software: '软件工程',
+  operations: '仓储运营',
+  'customer-service': '客户服务',
+}
+
+const events = {
+  SESSION_STARTED: '实训开始',
+  TICKET_ASSIGNED: '工单已派发',
+  CODE_SUBMITTED: '代码已提交',
+  TEST_FAILED: '测试未通过',
+  BUG_CREATED: '缺陷已登记',
+  TICKET_ACCEPTED: '工单验收通过',
+  REQUIREMENT_CHANGE_READY: '需求待确认',
+  REQUIREMENT_CHANGED: '需求已变更',
+  TRAINING_COMPLETED: '实训已结项',
+  PROFILE_UPDATED: '能力画像已更新',
+  STUDENT_HELP_REQUESTED: '已发起导师求助',
+}
+
+export function projectDomainLabel(domain) {
+  return projectDomains[domain] ?? '岗位实训'
+}
+
+export function trainingModeLabel(mode) {
+  return mode === 'assessment' ? '考核' : '训练'
+}
+
+export function trainingSessionLabel(session, manager) {
+  return [
+    manager ? session.student_name : null,
+    session.project_name ?? '实训项目',
+    dateLabel(session.created_at),
+    stateLabel(session.status),
+  ].filter(Boolean).join(' · ')
+}
+
+export function eventLabel(type) {
+  return events[type] ?? '业务事件'
+}

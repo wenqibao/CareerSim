@@ -199,6 +199,14 @@ label { color: var(--ink); font-weight: 620; font-size: .84rem; }
 .binding-title { display: flex; gap: .6rem; align-items: center; margin-bottom: .55rem; }
 .binding-title h2 { margin-bottom: 0; }
 .project-assignment { max-width: none; }
+.training-directory { display: grid; gap: 1.25rem; }
+.directory-heading { margin-bottom: .85rem; }
+.directory-heading h2 { font-size: 1.15rem; }
+.catalog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .9rem; list-style: none; padding: 0; margin: 0; }
+.catalog-grid > .catalog-card { display: flex; flex-direction: column; margin: 0; gap: .7rem; }
+.catalog-card h3 { margin: 0; font-size: 1rem; }
+.catalog-card-footer { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-top: auto; padding-top: .75rem; border-top: 1px solid var(--divider); }
+.catalog-card-footer > span { color: var(--muted); font-size: .82rem; }
 .editor-shortcuts { display: grid; gap: .4rem; margin-top: .85rem; }
 .editor-shortcuts a { display: flex; gap: .55rem; align-items: center; padding: .62rem .7rem; background: var(--canvas); border-radius: 8px; text-decoration: none; font-size: .8rem; }
 .editor-shortcuts a:hover { background: var(--tint); }

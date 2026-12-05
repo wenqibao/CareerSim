@@ -1,8 +1,9 @@
 // 初始化数据：预置账号、项目、任务模板（可重复执行，幂等）。
-import { all, get, run } from './db/index.mjs';
-import { hashPassword } from './core/auth.mjs';
+import { all, get, run, tx } from './db/index.mjs';
+import { hashPassword, verifyPassword } from './core/auth.mjs';
 import { config } from './config.mjs';
 import { newId, nowIso } from './core/util.mjs';
+import { additionalScenarios } from './scenario-catalog.mjs';
 
 const STUDENTS = [
   { username: 'student01', displayName: '学员一' },
@@ -83,7 +84,11 @@ export const TEMPLATES = [
 
 export function seedDatabase() {
   const now = nowIso();
-  const created = { users: [], project: null, templates: [] };
+  const created = { users: [] };
+  if (config.production) {
+    assertProductionAccounts();
+    return { ...created, ...seedProjectCatalog() };
+  }
 
   const existingManager = get("SELECT * FROM users WHERE username = 'manager01'");
   if (!existingManager) {
@@ -118,53 +123,61 @@ export function seedDatabase() {
     created.users.push(student.username);
   }
 
-  let project = get('SELECT * FROM projects WHERE code = ?', PROJECT.code);
-  if (!project) {
-    const id = newId('prj');
-    run(
-      `INSERT INTO projects (id, code, name, description, domain, scenario_key, mode, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
-      id,
-      PROJECT.code,
-      PROJECT.name,
-      PROJECT.description,
-      PROJECT.domain,
-      PROJECT.scenarioKey,
-      PROJECT.mode,
-      now,
-    );
-    project = get('SELECT * FROM projects WHERE id = ?', id);
-    created.project = project.code;
-  }
+  return { ...created, ...seedProjectCatalog() };
+}
 
-  for (const template of TEMPLATES) {
-    const existing = get('SELECT * FROM task_templates WHERE project_id = ? AND code = ?', project.id, template.code);
-    if (existing) continue;
-    run(
-      `INSERT INTO task_templates
-         (id, project_id, code, title, type, priority, description, acceptance_criteria, acceptance_suite, order_index)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      newId('tpl'),
-      project.id,
-      template.code,
-      template.title,
-      template.type,
-      template.priority,
-      template.description,
-      JSON.stringify(template.acceptance),
-      template.suite,
-      template.order,
-    );
-    created.templates.push(template.code);
-  }
-
-  return created;
+export function seedProjectCatalog() {
+  return tx(() => {
+    const created = { projects: [], templates: [] };
+    for (const scenario of [{ project: PROJECT, templates: TEMPLATES }, ...additionalScenarios]) {
+      const { project, templates } = scenario;
+      const existing = get('SELECT id FROM projects WHERE code = ?', project.code);
+      const projectId = existing?.id ?? newId('prj');
+      if (!existing) {
+        run(
+          `INSERT INTO projects (id, code, name, description, domain, scenario_key, mode, status, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
+          projectId, project.code, project.name, project.description, project.domain,
+          project.scenarioKey, project.mode, nowIso(),
+        );
+        created.projects.push(project.code);
+      }
+      for (const template of templates) {
+        const exists = get('SELECT id FROM task_templates WHERE project_id = ? AND code = ?', projectId, template.code);
+        if (exists) continue;
+        run(
+          `INSERT INTO task_templates
+             (id, project_id, code, title, type, priority, description, acceptance_criteria, acceptance_suite, order_index)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          newId('tpl'), projectId, template.code, template.title, template.type, template.priority,
+          template.description, JSON.stringify(template.acceptance), template.suite, template.order,
+        );
+        created.templates.push(`${project.code}/${template.code}`);
+      }
+    }
+    return created;
+  });
 }
 
 export function seedIfEmpty() {
+  if (config.production) {
+    assertProductionAccounts();
+    return { users: [], ...seedProjectCatalog() };
+  }
   const count = Number(get('SELECT COUNT(*) AS c FROM users')?.c ?? 0);
-  if (count > 0) return { skipped: true };
+  if (count > 0) return { users: [], ...seedProjectCatalog() };
   return seedDatabase();
+}
+
+function assertProductionAccounts() {
+  const accounts = all("SELECT * FROM users WHERE status = 'active' AND username IN ('manager01', 'student01', 'student02', 'student03')");
+  const starterPasswords = ['Student@123', 'Manager@123'];
+  if (accounts.some(user => starterPasswords.some(password => verifyPassword(password, user)))) {
+    throw new Error('正式环境必须先停用初始演示账号或更换其密码。');
+  }
+  if (!get("SELECT id FROM users WHERE role = 'manager' AND status = 'active' LIMIT 1")) {
+    throw new Error('请在正式环境启动前通过 create-user 创建实训经理账号。');
+  }
 }
 
 export function seedStats() {

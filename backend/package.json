@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/server.mjs",
     "init": "node tools/init.mjs",
+    "create-user": "node tools/create-user.mjs",
     "reset": "node tools/init.mjs --reset",
     "contracts": "node tools/gen-contracts.mjs",
     "test": "node tests/unit.test.mjs",

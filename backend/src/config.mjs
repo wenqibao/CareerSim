@@ -38,7 +38,10 @@ export const config = {
   port: num('PORT', 8000),
   host: env('HOST', '127.0.0.1'),
   dataDir,
-  dbPath: path.resolve(BACKEND_ROOT, env('DB_PATH', path.join('data', 'caresim.db'))),
+  dbPath: path.resolve(BACKEND_ROOT, env('DB_PATH', path.join(dataDir, 'caresim.db'))),
+  production: env('NODE_ENV') === 'production',
+  corsOrigins: env('CORS_ORIGINS', 'http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174')
+    .split(',').map(origin => origin.trim()).filter(Boolean),
   workspacesDir: path.join(dataDir, 'workspaces'),
   runsDir: path.join(dataDir, 'runs'),
   tmpDir: path.join(dataDir, 'tmp'),

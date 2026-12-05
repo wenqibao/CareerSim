@@ -35,7 +35,7 @@ export function mapTemplate(row) {
 }
 
 export function listProjects() {
-  return all('SELECT * FROM projects ORDER BY created_at ASC').map(mapProject);
+  return all("SELECT * FROM projects WHERE status = 'active' ORDER BY created_at, rowid").map(mapProject);
 }
 
 export function getProject(projectId) {

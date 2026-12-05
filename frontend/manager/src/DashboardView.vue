@@ -3,7 +3,7 @@ import { computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { usePortal } from '../../shared/portal.js'
 import { useRequest } from '../../shared/useRequest.js'
-import { dateLabel, stateLabel } from '../../shared/businessLabels.js'
+import { dateLabel, eventLabel, stateLabel } from '../../shared/businessLabels.js'
 import LoadFeedback from '../../shared/LoadFeedback.vue'
 import WorkspaceIcon from '../../shared/WorkspaceIcon.vue'
 
@@ -50,7 +50,7 @@ onMounted(load)
         <p v-if="!data.recent_events.length" class="empty-note">暂无事件。</p>
         <ol v-else class="business-list event-list">
           <li v-for="event in data.recent_events.slice(0, 6)" :key="event.id">
-            <RouterLink :to="{ path: '/agents', query: { session: event.session_id, event: event.id } }">{{ event.type }}</RouterLink>
+            <RouterLink :to="{ path: '/agents', query: { session: event.session_id, event: event.id } }">{{ eventLabel(event.type) }}</RouterLink>
             <p>{{ dateLabel(event.created_at) }} · {{ stateLabel(event.status) }}</p>
           </li>
         </ol>

@@ -151,7 +151,7 @@ export const TOOLS = {
     description: '读取当前会话授权范围内的项目文件内容',
     parameters: {
       type: 'object',
-      properties: { path: { type: 'string', description: '相对路径，如 src/weatherStore.js' } },
+      properties: { path: { type: 'string', description: '当前工作区的相对路径' } },
       required: ['path'],
     },
     async run(ctx, args) {
@@ -180,6 +180,9 @@ export const TOOLS = {
           patch: truncate(f.patch, 3000),
         })),
         changed_files: diff.files.length,
+          source_files: fileService.listFiles(ctx.session.id)
+            .filter((file) => file.path.startsWith('src/') && file.path.endsWith('.js'))
+            .map((file) => file.path),
       });
     },
   },
@@ -208,7 +211,7 @@ export const TOOLS = {
         );
         runRow = row ? getTestRun(row.id) : null;
       }
-      if (!runRow) return ok({ run: null });
+      if (!runRow || runRow.session_id !== ctx.session.id) return ok({ run: null });
       return ok({
         run: {
           id: runRow.id,
@@ -256,7 +259,8 @@ export const TOOLS = {
     },
     async run(ctx, args) {
       const query = String(args.query ?? '').trim();
-      const knowledgeDir = path.join(config.scenarioRoot, config.scenarioKey, 'knowledge');
+      const project = projectService.requireProject(ctx.session.project_id);
+      const knowledgeDir = path.join(config.scenarioRoot, project.scenario_key, 'knowledge');
       if (!fs.existsSync(knowledgeDir)) return ok({ matches: [] });
       const tokens = query
         .split(/[\s,，。、]+/)
@@ -723,7 +727,6 @@ export const TOOLS = {
         failed: failing.length,
         categories: [...categories.entries()].map(([cause, cases]) => ({ cause, cases })),
         affected_files: diff.files.map((f) => f.path),
-        suggested: 'src/weatherStore.js',
       });
     },
   },

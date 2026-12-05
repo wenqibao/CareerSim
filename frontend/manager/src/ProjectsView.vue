@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { usePortal } from '../../shared/portal.js'
 import { useRequest } from '../../shared/useRequest.js'
 import LoadFeedback from '../../shared/LoadFeedback.vue'
+import { projectDomainLabel } from '../../shared/businessLabels.js'
 
 const { auth } = usePortal()
 const { data, error, loading, load } = useRequest(async () => {
@@ -33,7 +34,10 @@ async function assign() {
     const { session } = await auth.api('POST', '/manager/sessions', {
       data: { student_id: studentId.value, project_id: projectId.value, mode: mode.value },
     })
-    created.value = session.id
+    created.value = {
+      id: session.id,
+      project: data.value.projects.find(project => project.id === projectId.value)?.name,
+    }
   } catch (failure) {
     errorMessage.value = failure.message
   } finally {
@@ -67,8 +71,8 @@ onMounted(async () => {
     <button class="primary" :disabled="assigning || !projectId || !studentId">{{ assigning ? '正在分配…' : '分配项目' }}</button>
     <p v-if="errorMessage" class="notice error" role="alert">{{ errorMessage }}</p>
     <div v-else-if="created" class="notice" role="status">
-      已创建实训会话 {{ created }}
-      <RouterLink :to="{ path: '/tickets', query: { session: created } }">查看会话工单</RouterLink>
+      已为学员分配「{{ created.project }}」。
+      <RouterLink :to="{ path: '/tickets', query: { session: created.id } }">查看实训工单</RouterLink>
     </div>
   </form>
   <section class="work-panel" aria-labelledby="project-template-title">
@@ -76,6 +80,8 @@ onMounted(async () => {
     <p v-if="!projectId" class="empty-note">先选择项目，再查看相应模板。</p>
     <LoadFeedback :loading="template.loading.value" :error="template.error.value" @retry="template.load(projectId)" />
     <template v-if="template.data.value">
+      <p class="badge">{{ projectDomainLabel(template.data.value.project.domain) }}</p>
+      <h3>{{ template.data.value.project.name }}</h3>
       <p>{{ template.data.value.project.description }}</p>
       <p v-if="!template.data.value.templates.length" class="empty-note">暂无任务模板。</p>
       <ul v-else class="business-list">

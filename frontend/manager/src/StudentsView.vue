@@ -56,7 +56,7 @@ onMounted(load)
         <p v-if="detail.data.value.sessions.length === 0">该学员暂无实训会话。</p>
         <ul v-else class="business-list">
           <li v-for="session in detail.data.value.sessions" :key="session.id">
-            <strong>{{ session.project_name ?? session.id }}</strong>
+            <strong>{{ session.project_name ?? '实训项目' }}</strong>
             <p>{{ stateLabel(session.status) }} · 工单完成 {{ session.progress.required_done }} / {{ session.progress.required_total }}</p>
             <div class="action-row">
               <RouterLink class="action-link" :to="{ path: '/tickets', query: { session: session.id } }">工单</RouterLink>
