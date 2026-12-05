@@ -122,9 +122,10 @@ function pmPlan(state) {
   if (trigger === 'REQUIREMENT_CHANGED') {
     if (!called(state, 'get_task_catalog')) return { tool: 'get_task_catalog' };
     const catalog = resultOf(state, 'get_task_catalog') ?? {};
-    const existing = new Set(catalog.existing_ticket_codes ?? []);
     const code = payload.code ?? 'CHG-001';
-    if (!existing.has(code) && !called(state, 'create_ticket')) {
+    // 即使变更工单已存在也要调用一次：create_ticket 会做幂等去重，
+    // 并在工单缺少 requirement_id 时补写关联（ISS-B-025）。
+    if (!called(state, 'create_ticket')) {
       return { tool: 'create_ticket', args: { template_code: code, requirement_id: payload.requirement_id ?? null } };
     }
     if (!called(state, 'send_notification')) {

@@ -1,0 +1,9 @@
+PASS  事件队列排空
+PASS  REQUIREMENT_CHANGE_READY 已登记
+PASS  REQUIREMENT_CHANGE_READY 处理成功
+PASS  客户 Agent 已运行
+PASS  客户 Agent 运行成功
+PASS  客户需求已创建
+PASS  既有变更工单已补写需求关联
+PASS  变更工单需求与客户需求一致
+结果：8/8 通过，失败 0
