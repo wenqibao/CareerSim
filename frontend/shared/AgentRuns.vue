@@ -1,12 +1,15 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { usePortal } from './portal.js'
 import { useRequest } from './useRequest.js'
 import { stateLabel, dateLabel, eventLabel } from './businessLabels.js'
 import LoadFeedback from './LoadFeedback.vue'
 
-const props = defineProps({ sessionId: { type: String, required: true } })
+const props = defineProps({
+  sessionId: { type: String, required: true },
+  eventType: { type: String, default: '' },
+})
 const { auth, portal } = usePortal()
 const { data, loading, error, load } = useRequest(() => portal.role === 'manager'
   ? auth.api('GET', '/manager/agent-runs', { params: { session_id: props.sessionId } })
@@ -14,6 +17,9 @@ const { data, loading, error, load } = useRequest(() => portal.role === 'manager
 const detail = useRequest(id => auth.api('GET', '/agent-runs/' + encodeURIComponent(id)))
 const selected = ref('')
 const detailHeading = ref(null)
+const visibleRuns = computed(() => (data.value?.runs ?? []).filter(run =>
+  !props.eventType || run.trigger_type === props.eventType,
+))
 const runDetail = computed(() => detail.data.value?.run)
 const sharedMessages = computed(() => (runDetail.value?.messages ?? []).filter(message => message.visibility === 'shared'))
 const toolFailureCount = computed(() => {
@@ -27,16 +33,22 @@ const hasToolFailures = computed(() => runDetail.value?.partial === true || tool
 const names = { pm: '项目经理 Agent', customer: '客户需求 Agent', mentor: '技术导师 Agent', qa: '测试工程师 Agent', evaluator: '岗位能力评估 Agent' }
 const modes = { rule: '规则模式', model: '大模型模式' }
 
+function closeDetail() {
+  selected.value = ''
+  detail.reset()
+}
+
+watch(visibleRuns, runs => {
+  if (selected.value && !runs.some(run => run.id === selected.value)) closeDetail()
+})
+
 async function open(id) {
-  if (selected.value === id) {
-    selected.value = ''
-    detail.reset()
-    return
-  }
+  if (selected.value === id) return closeDetail()
   selected.value = id
   detail.reset()
   const loadingDetail = detail.load(id)
   await nextTick()
+  if (selected.value !== id) return
   const heading = detailHeading.value?.[0]
   heading?.focus({ preventScroll: true })
   await loadingDetail
@@ -45,6 +57,7 @@ async function open(id) {
 }
 
 onMounted(load)
+defineExpose({ reload: load })
 </script>
 
 <template>
@@ -54,9 +67,12 @@ onMounted(load)
       <button class="secondary" type="button" :disabled="loading" @click="load">刷新运行记录</button>
     </div>
     <LoadFeedback :loading="loading" :error="error" @retry="load" />
-    <p v-if="data?.runs.length === 0">此会话暂无 Agent 运行记录。</p>
+    <p v-if="eventType" class="badge">触发事件 {{ eventLabel(eventType) }}</p>
+    <p v-if="data && !visibleRuns.length" role="status">
+      {{ eventType ? '该事件类型暂无 Agent 运行记录。' : '此会话暂无 Agent 运行记录。' }}
+    </p>
     <ul v-else-if="data" class="business-list">
-      <li v-for="run in data.runs" :key="run.id">
+      <li v-for="run in visibleRuns" :key="run.id">
         <strong>{{ names[run.agent] ?? run.agent }}</strong>
         <p>{{ run.status === 'succeeded' ? '运行已结束' : stateLabel(run.status) }} · {{ modes[run.mode] ?? run.mode }} · {{ dateLabel(run.started_at) }}</p>
         <p>{{ eventLabel(run.trigger_type) }} · {{ run.steps }} 步</p>

@@ -35,10 +35,11 @@ const preferredSessions = computed(() => {
   }
   return entries
 })
-const duplicateDrafts = computed(() => (data.value?.sessions ?? []).filter(session =>
+const modeSessions = computed(() => (data.value?.sessions ?? []).filter(session => session.mode === mode.value))
+const duplicateDrafts = computed(() => modeSessions.value.filter(session =>
   session.status === 'created' && preferredSessions.value.get(sessionKey(session.project_id, session.mode))?.id !== session.id,
 ))
-const visibleSessions = computed(() => (data.value?.sessions ?? []).filter(session => !duplicateDrafts.value.includes(session)))
+const visibleSessions = computed(() => modeSessions.value.filter(session => !duplicateDrafts.value.includes(session)))
 const projectCards = computed(() => (data.value?.projects ?? []).map(project => ({
   ...project,
   existing: preferredSessions.value.get(sessionKey(project.id, mode.value)),
@@ -137,7 +138,7 @@ onMounted(load)
     </section>
     <section class="work-panel" aria-labelledby="my-sessions-title">
       <h2 id="my-sessions-title">我的实训会话</h2>
-      <p v-if="visibleSessions.length === 0" class="empty-note">暂无实训会话。</p>
+      <p v-if="visibleSessions.length === 0" class="empty-note">当前{{ trainingModeLabel(mode) }}模式暂无实训会话。</p>
       <ul v-else class="business-list">
         <li v-for="session in visibleSessions" :key="session.id">
           <div class="row-heading">
